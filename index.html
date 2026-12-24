@@ -1,0 +1,873 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>BetCalc Pro</title>
+  <style>
+    :root {
+      --bg-a: #eef4ff;
+      --bg-b: #f7f3ff;
+      --bg-c: #e7f8f2;
+      --glass: rgba(255, 255, 255, 0.72);
+      --glass-strong: rgba(255, 255, 255, 0.88);
+      --glass-border: rgba(255, 255, 255, 0.95);
+      --line: rgba(15, 23, 42, 0.10);
+      --ink: #0f172a;
+      --muted: #526076;
+      --accent: #0ea5e9;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #e11d48;
+      --radius: 22px;
+      --shadow: 0 18px 45px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: ui-sans-serif, system-ui, -apple-system, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(680px 460px at 12% 8%, rgba(14, 165, 233, 0.22), transparent 62%),
+        radial-gradient(620px 460px at 88% 12%, rgba(168, 85, 247, 0.18), transparent 60%),
+        radial-gradient(700px 500px at 55% 95%, rgba(16, 185, 129, 0.18), transparent 62%),
+        linear-gradient(160deg, var(--bg-a), var(--bg-b) 52%, var(--bg-c));
+      padding: 16px 14px 56px;
+    }
+
+    .wrap { max-width: 1040px; margin: 0 auto; }
+
+    /* Topbar */
+    .topbar {
+      position: sticky; top: 10px; z-index: 30;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 13px 18px; border-radius: 26px;
+      background: var(--glass-strong);
+      backdrop-filter: blur(22px) saturate(160%);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 40px; height: 40px; border-radius: 14px;
+      display: grid; place-items: center; font-weight: 900; color: #fff;
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      box-shadow: 0 10px 22px rgba(14, 165, 233, 0.28);
+    }
+    h1 { margin: 0; font-size: 1.16rem; letter-spacing: -0.02em; }
+    .sub { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+
+    /* Tabs */
+    .tabs {
+      display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
+      padding: 6px; border-radius: 20px;
+      background: var(--glass); backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border); box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab {
+      flex: 0 0 auto; border: 0; background: transparent; color: var(--muted);
+      padding: 10px 15px; border-radius: 14px; font-weight: 700; font-size: 0.88rem;
+      cursor: pointer; transition: all 0.18s ease;
+    }
+    .tab.active {
+      background: #ffffff; color: var(--ink);
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+    }
+
+    /* Panels & Cards */
+    .panel { display: none; animation: rise 0.2s ease; }
+    .panel.active { display: block; }
+    @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+    .glass-card {
+      background: var(--glass);
+      backdrop-filter: blur(20px) saturate(150%);
+      -webkit-backdrop-filter: blur(20px) saturate(150%);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+    .card-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .card-title { font-size: 0.96rem; font-weight: 800; letter-spacing: -0.01em; }
+    .pill-tag {
+      font-size: 0.74rem; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+      background: rgba(14, 165, 233, 0.14); color: #0369a1;
+    }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+    label { display: block; font-size: 0.76rem; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
+    code { background: rgba(15, 23, 42, 0.07); padding: 1px 5px; border-radius: 6px; font-size: 0.8em; }
+
+    input, select, textarea {
+      width: 100%; padding: 11px 13px; border-radius: 14px;
+      border: 1px solid var(--line); background: rgba(255, 255, 255, 0.84);
+      color: var(--ink); font-size: 0.92rem; font-family: inherit; outline: none;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent); background: #fff;
+      box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.14);
+    }
+    textarea { min-height: 86px; resize: vertical; }
+
+    .btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .btn {
+      border: 0; border-radius: 14px; padding: 10px 15px; font-weight: 800; font-size: 0.86rem;
+      cursor: pointer; transition: transform 0.12s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn.primary { background: linear-gradient(135deg, #0ea5e9, #2563eb); color: #fff; box-shadow: 0 8px 20px rgba(37, 99, 235, 0.22); }
+    .btn.green { background: linear-gradient(135deg, #10b981, #059669); color: #fff; box-shadow: 0 8px 20px rgba(16, 185, 129, 0.22); }
+    .btn.red { background: linear-gradient(135deg, #f43f5e, #e11d48); color: #fff; }
+    .btn.soft { background: rgba(255, 255, 255, 0.88); color: var(--ink); border: 1px solid var(--line); }
+    .btn.xs { padding: 6px 10px; font-size: 0.76rem; border-radius: 10px; }
+
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 12px; }
+    .kpi {
+      background: rgba(255, 255, 255, 0.78); border: 1px solid var(--line);
+      border-radius: 16px; padding: 12px;
+    }
+    .kpi small { color: var(--muted); font-weight: 700; font-size: 0.73rem; }
+    .kpi .v { font-size: 1.18rem; font-weight: 900; margin-top: 3px; }
+    .ok { color: #059669; }
+    .bad { color: #e11d48; }
+
+    /* Form W / D / L Pills */
+    .form-team-card {
+      background: rgba(255, 255, 255, 0.82); border: 1px solid var(--line);
+      border-radius: 14px; padding: 11px 13px; margin-top: 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .wdl-row { display: flex; gap: 5px; flex-wrap: wrap; }
+    .wdl {
+      width: 26px; height: 26px; border-radius: 8px;
+      display: grid; place-items: center;
+      font-size: 0.76rem; font-weight: 900; color: #fff;
+    }
+    .wdl.W { background: #10b981; }
+    .wdl.D { background: #f59e0b; color: #1f1300; }
+    .wdl.L { background: #ef4444; }
+
+    /* Ticket + Ring */
+    .ticket-layout { display: grid; grid-template-columns: 1fr 240px; gap: 16px; align-items: start; }
+    @media (max-width: 760px) { .ticket-layout { grid-template-columns: 1fr; } }
+    .pick-card {
+      background: rgba(255, 255, 255, 0.86); border: 1px solid var(--line);
+      border-radius: 16px; padding: 12px 14px; margin-bottom: 10px;
+      display: flex; justify-content: space-between; gap: 12px; align-items: center;
+    }
+    .pick-main { font-weight: 800; font-size: 0.94rem; }
+    .pick-sub { font-size: 0.79rem; color: var(--muted); margin-top: 3px; }
+    .pick-bet { font-size: 0.85rem; font-weight: 800; color: #0369a1; margin-top: 4px; }
+    .impact-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 5px; }
+    .impact-pill {
+      font-size: 0.72rem; font-weight: 800; padding: 2px 8px; border-radius: 999px;
+      background: rgba(15, 23, 42, 0.06); color: var(--muted);
+    }
+    .impact-pill.pos { background: rgba(16, 185, 129, 0.14); color: #047857; }
+    .impact-pill.neg { background: rgba(225, 29, 72, 0.12); color: #be123c; }
+
+    .odds-box { text-align: right; min-width: 76px; }
+    .odds-num { font-size: 1.12rem; font-weight: 900; }
+    .kind { font-size: 0.7rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; display: inline-block; margin-top: 3px; }
+    .kind.real { background: rgba(16, 185, 129, 0.16); color: #047857; }
+    .kind.est { background: rgba(217, 119, 6, 0.16); color: #b45309; }
+
+    .ring-card {
+      background: rgba(255, 255, 255, 0.84); border: 1px solid var(--line);
+      border-radius: 18px; padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 8px;
+    }
+    .legend { width: 100%; font-size: 0.78rem; color: var(--muted); }
+    .legend div { display: flex; justify-content: space-between; gap: 6px; margin: 3px 0; }
+    .legend span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Matches */
+    .match-row {
+      background: rgba(255, 255, 255, 0.78); border: 1px solid var(--line);
+      border-radius: 16px; padding: 13px 14px; margin-bottom: 10px;
+    }
+    .match-top { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .odds-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 9px; }
+    .pill {
+      border: 1px solid var(--line); background: #fff; color: var(--ink);
+      border-radius: 11px; padding: 6px 11px; font-size: 0.82rem; font-weight: 700;
+    }
+
+    /* Journal History Cards */
+    .hist-card {
+      background: rgba(255, 255, 255, 0.86); border: 1px solid var(--line);
+      border-left: 5px solid #94a3b8;
+      border-radius: 16px; padding: 13px 14px; margin-top: 10px;
+    }
+    .hist-card.win { border-left-color: #10b981; background: rgba(236, 253, 245, 0.88); }
+    .hist-card.loss { border-left-color: #ef4444; background: rgba(255, 241, 242, 0.88); }
+    .status-badge {
+      font-size: 0.72rem; font-weight: 900; padding: 3px 9px; border-radius: 999px;
+      text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    .status-badge.win { background: rgba(16, 185, 129, 0.2); color: #047857; }
+    .status-badge.loss { background: rgba(239, 68, 68, 0.16); color: #be123c; }
+    .status-badge.pending { background: rgba(245, 158, 11, 0.18); color: #b45309; }
+
+    .msg { font-size: 0.84rem; color: var(--muted); margin-top: 10px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">BC</div>
+      <div>
+        <h1>BetCalc Pro</h1>
+        <div class="sub">Europa • Formă 10m (W/D/L) • Absențe +/- • Istoric</div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="ticketTab">Bilet Azi</button>
+    <button class="tab" data-tab="europeTab">Europa Live</button>
+    <button class="tab" data-tab="marketsTab">Piețe &amp; Formă</button>
+    <button class="tab" data-tab="kellyTab">Kelly &amp; EV</button>
+    <button class="tab" data-tab="journalTab">Istoric Bilete</button>
+  </nav>
+
+  <!-- 1. BILET AZI -->
+  <section id="ticketTab" class="panel active">
+    <div class="glass-card">
+      <div class="card-head">
+        <span class="card-title">Generator inteligent de bilet</span>
+        <span class="pill-tag">Piețe diversificate</span>
+      </div>
+      <div class="grid">
+        <div><label>Data meciurilor</label><input id="wDate" type="date"></div>
+        <div>
+          <label>Zonă / Competiție</label>
+          <select id="wSport">
+            <option value="EUROPE_ALL">Toată Europa (Ligi + UCL/UEL/UECL)</option>
+            <option value="soccer_france_ligue_one">Franța — Ligue 1</option>
+            <option value="soccer_uefa_europa_league">Europa League</option>
+            <option value="soccer_uefa_europa_conference_league">Conference League</option>
+            <option value="soccer_epl">Anglia — EPL</option>
+            <option value="soccer_spain_la_liga">Spania — La Liga</option>
+            <option value="soccer_italy_serie_a">Italia — Serie A</option>
+            <option value="soccer_germany_bundesliga">Germania — Bundesliga</option>
+          </select>
+        </div>
+        <div>
+          <label>Tip pariu preferat</label>
+          <select id="tMarketStyle">
+            <option value="all_markets">Mix variat (1X2, GG, 3+, PSF X, Cornere, Cartonașe)</option>
+            <option value="psf_x">Doar Pauză sau Final Egal (PSF X)</option>
+            <option value="btts">Doar Ambele marchează (GG)</option>
+            <option value="o25">Doar Peste 2.5 goluri (3+)</option>
+            <option value="corners">Doar Cornere</option>
+            <option value="cards">Doar Cartonașe</option>
+          </select>
+        </div>
+        <div><label>Nr. selecții</label><input id="tCount" type="number" value="4" min="1" max="8"></div>
+        <div><label>Bankroll (RON/EUR)</label><input id="tBank" type="number" value="100" min="10" step="10"></div>
+      </div>
+      <div class="btns">
+        <button class="btn primary" id="loadMatches">Încarcă meciurile</button>
+        <button class="btn soft" id="setToday">Azi</button>
+        <button class="btn soft" id="setTomorrow">Mâine</button>
+        <button class="btn green" id="buildTicket">Generează biletul</button>
+        <button class="btn soft" id="copyTicket">Copiază</button>
+      </div>
+      <div class="msg" id="wMsg">Alege data și apasă „Încarcă meciurile”.</div>
+    </div>
+
+    <div id="ticketBox"></div>
+  </section>
+
+  <!-- 2. EUROPA LIVE -->
+  <section id="europeTab" class="panel">
+    <div class="glass-card">
+      <div class="card-head">
+        <span class="card-title">Meciuri pe data selectată</span>
+        <span class="pill-tag" id="matchCountTag">0 meciuri</span>
+      </div>
+      <div id="matchesList"><div class="msg">Încarcă meciurile din tab-ul „Bilet Azi”.</div></div>
+    </div>
+  </section>
+
+  <!-- 3. PIEȚE, FORMĂ & ABSENȚE -->
+  <section id="marketsTab" class="panel">
+    <div class="glass-card">
+      <div class="card-head"><span class="card-title">Feed cote &amp; piețe</span></div>
+      <div class="grid">
+        <div><label>Endpoint cote</label><input id="wUrl" type="url" placeholder="https://...workers.dev"></div>
+        <div>
+          <label>Piețe cerute</label>
+          <select id="wMarkets">
+            <option value="h2h,totals,btts">1X2 + Totals + GG</option>
+            <option value="h2h,totals">1X2 + Totals</option>
+            <option value="h2h">Doar 1X2</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="glass-card">
+      <div class="card-head"><span class="card-title">Import rapid cote &amp; piețe speciale</span></div>
+      <label>1 meci pe rând: <code>Echipa1 - Echipa2 | 1X2_1 | X | 1X2_2 | [Cornere] | [Cartonașe]</code></label>
+      <textarea id="pasteOdds" placeholder="Arsenal - Chelsea | 1.95 | 3.50 | 3.80 | 1.85 | 1.90"></textarea>
+      <div class="btns"><button class="btn primary" id="parsePasted">Aplică cotele</button></div>
+    </div>
+
+    <div class="glass-card">
+      <div class="card-head">
+        <span class="card-title">Istoric meciuri echipe (ultimele 10)</span>
+        <span class="pill-tag">W verde • D galben • L roșu</span>
+      </div>
+      <label>Format: <code>Echipa | W,D,L...</code> sau <code>Echipa | 2-1,1-1,0-2...</code></label>
+      <textarea id="pasteForm" placeholder="Arsenal | W,W,D,W,L,W,D,W,W,L&#10;Chelsea | 2-1,1-1,0-2,3-1,2-2,1-0,0-1,2-0,1-1,3-2"></textarea>
+      <div class="btns">
+        <button class="btn green" id="saveForm">Salvează forma</button>
+        <button class="btn soft" id="loadFormCloud">Încarcă din Cloud</button>
+      </div>
+      <div class="msg" id="fMsg">Forma intră automat în calculul biletului.</div>
+      <div id="formVisual"></div>
+    </div>
+
+    <div class="glass-card">
+      <div class="card-head"><span class="card-title">Jucători importanți absenți (Impact +/- %)</span></div>
+      <label>Format: <code>Echipa | Nume (-8), Nume2 (-5)</code></label>
+      <textarea id="pasteInjuries" placeholder="Arsenal | Saka (-8), Odegaard (-5)&#10;Chelsea | Palmer (-7)"></textarea>
+      <div class="btns">
+        <button class="btn green" id="saveInjuries">Salvează absențele</button>
+        <button class="btn soft" id="loadInjuriesCloud">Încarcă din Cloud</button>
+      </div>
+      <div class="msg" id="iMsg">Absențele ajustează procentajul +/- pe fiecare meci.</div>
+    </div>
+  </section>
+
+  <!-- 4. KELLY & EV -->
+  <section id="kellyTab" class="panel">
+    <div class="glass-card">
+      <div class="card-head"><span class="card-title">Calculator Kelly &amp; EV</span></div>
+      <div class="grid">
+        <div><label>Bankroll</label><input id="kBank" type="number" value="1000"></div>
+        <div><label>Cotă zecimală</label><input id="kOdds" type="number" value="2.00" step="0.05"></div>
+        <div><label>Probabilitate estimată (%)</label><input id="kProb" type="number" value="55" min="1" max="99"></div>
+        <div><label>Fracție Kelly</label><input id="kFrac" type="number" value="0.25" step="0.05" min="0.05" max="1"></div>
+      </div>
+      <div class="btns"><button class="btn primary" id="calcKelly">Calculează</button></div>
+      <div class="kpis" id="kKpis"></div>
+    </div>
+  </section>
+
+  <!-- 5. ISTORIC BILETE -->
+  <section id="journalTab" class="panel">
+    <div class="glass-card">
+      <div class="card-head">
+        <span class="card-title">Istoric bilete (W verde • D galben • L roșu)</span>
+        <span class="pill-tag">Cloud Sync</span>
+      </div>
+      <div class="grid">
+        <div><label>URL Firebase RTDB</label><input id="dbUrl" type="url" value="https://bugetulmeu-4f3a4-default-rtdb.europe-west1.firebasedatabase.app"></div>
+        <div><label>Meci / Bilet</label><input id="jNote" type="text" placeholder="Ex. Bilet 26.12 — 4 meciuri"></div>
+        <div><label>Miză</label><input id="jStake" type="number" value="50"></div>
+        <div><label>Cotă</label><input id="jOdds" type="number" value="4.20" step="0.05"></div>
+        <div>
+          <label>Rezultat</label>
+          <select id="jRes">
+            <option value="pending">În așteptare</option>
+            <option value="win">W — Câștigat (Verde)</option>
+            <option value="loss">L — Pierdut (Roșu)</option>
+          </select>
+        </div>
+      </div>
+      <div class="btns">
+        <button class="btn primary" id="addLog">Adaugă bilet</button>
+        <button class="btn green" id="syncPush">Sync Cloud</button>
+        <button class="btn soft" id="syncPull">Încarcă Cloud</button>
+        <button class="btn soft" id="clearLog">Șterge tot</button>
+      </div>
+      <div class="msg" id="jMsg">Marchează W (verde) sau L (roșu) pe fiecare bilet după meciuri.</div>
+      <div class="kpis" id="jKpis"></div>
+    </div>
+
+    <div id="jCards"></div>
+  </section>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+
+  const EUROPE_LEAGUES = [
+    { key: "soccer_france_ligue_one", label: "Franța — Ligue 1" },
+    { key: "soccer_uefa_europa_league", label: "Europa League" },
+    { key: "soccer_uefa_europa_conference_league", label: "Conference League" },
+    { key: "soccer_epl", label: "Anglia — EPL" },
+    { key: "soccer_spain_la_liga", label: "Spania — La Liga" },
+    { key: "soccer_italy_serie_a", label: "Italia — Serie A" },
+    { key: "soccer_germany_bundesliga", label: "Germania — Bundesliga" }
+  ];
+
+  let loadedMatches = [];
+  let lastGeneratedTicket = null;
+
+  document.querySelectorAll(".tab").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+      btn.classList.add("active");
+      $(btn.dataset.tab).classList.add("active");
+    });
+  });
+
+  const toLocalYMD = (dObj) => { const d = new Date(dObj); return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("sv-SE"); };
+  const fmtDate = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? "" : d.toLocaleString("ro-RO", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }); };
+
+  $("wDate").value = toLocalYMD(new Date());
+  $("setToday").addEventListener("click", () => { $("wDate").value = toLocalYMD(new Date()); if (loadedMatches.length) renderMatchesList(); });
+  $("setTomorrow").addEventListener("click", () => { $("wDate").value = toLocalYMD(new Date(Date.now() + 86400000)); if (loadedMatches.length) renderMatchesList(); });
+
+  // Kelly
+  function calcKelly() {
+    const bank = Number($("kBank").value) || 0;
+    const odds = Math.max(1.01, Number($("kOdds").value) || 2);
+    const p = Math.min(0.99, Math.max(0.01, (Number($("kProb").value) || 55) / 100));
+    const frac = Math.min(1, Math.max(0.01, Number($("kFrac").value) || 0.25));
+    const b = odds - 1, ev = p * odds - 1, kFull = (b * p - (1 - p)) / b;
+    $("kKpis").innerHTML = `
+      <div class="kpi"><small>EV teoretic</small><div class="v ${ev >= 0 ? "ok" : "bad"}">${(ev * 100).toFixed(1)}%</div></div>
+      <div class="kpi"><small>Kelly complet</small><div class="v">${(kFull * 100).toFixed(1)}%</div></div>
+      <div class="kpi"><small>Miză recomandată</small><div class="v">${Math.max(0, bank * kFull * frac).toFixed(2)}</div></div>
+    `;
+  }
+  $("calcKelly").addEventListener("click", calcKelly);
+  calcKelly();
+
+  // Worker
+  const WORKER_KEY = "betcalc_worker_url";
+  $("wUrl").value = localStorage.getItem(WORKER_KEY) || "https://bet-proxy.smartdeal-buyonline.workers.dev";
+
+  async function fetchLeague(base, league, markets) {
+    const res = await fetch(`${base}/?sport=${encodeURIComponent(league.key)}&regions=eu&markets=${encodeURIComponent(markets)}`);
+    const data = await res.json();
+    const rows = Array.isArray(data) ? data : (Array.isArray(data?.matches) ? data.matches : []);
+    return rows.map((m) => ({ ...m, _leagueLabel: league.label }));
+  }
+
+  const getMatchesForDate = () => !$("wDate").value ? loadedMatches : loadedMatches.filter((m) => toLocalYMD(m.commence_time) === $("wDate").value);
+
+  function renderMatchesList() {
+    const dayMatches = getMatchesForDate();
+    $("matchCountTag").textContent = `${dayMatches.length} meciuri`;
+    if (!dayMatches.length) {
+      $("wMsg").textContent = `0 meciuri pe ${$("wDate").value} (din ${loadedMatches.length} totale).`;
+      $("matchesList").innerHTML = `<div class="msg">Niciun meci pe această dată.</div>`;
+      return;
+    }
+    $("wMsg").textContent = `${dayMatches.length} meciuri găsite pe ${$("wDate").value}. Apasă „Generează biletul”.`;
+    $("matchesList").innerHTML = dayMatches.slice(0, 40).map((m) => {
+      const outcomes = m.bookmakers?.[0]?.markets?.[0]?.outcomes || [];
+      return `
+        <div class="match-row">
+          <div class="match-top">
+            <div><span class="pill-tag">${m._leagueLabel || ""}</span> <strong>${m.home_team} vs ${m.away_team}</strong></div>
+            <span class="msg">${fmtDate(m.commence_time)}</span>
+          </div>
+          <div class="odds-pills">
+            ${outcomes.map((o) => `<span class="pill">${o.name}: <b>${o.price}</b></span>`).join("")}
+            ${m._customCorners ? `<span class="pill">Cornere: <b>${m._customCorners}</b></span>` : ""}
+            ${m._customCards ? `<span class="pill">Cartonașe: <b>${m._customCards}</b></span>` : ""}
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  $("wDate").addEventListener("change", () => { if (loadedMatches.length) renderMatchesList(); });
+
+  $("loadMatches").addEventListener("click", async () => {
+    const base = $("wUrl").value.trim().replace(/\/+$/, "");
+    if (!base) { $("wMsg").textContent = "Setează endpoint-ul în „Piețe & Formă”."; return; }
+    localStorage.setItem(WORKER_KEY, base);
+    const selected = $("wSport").value, markets = $("wMarkets").value;
+    $("wMsg").textContent = "Se încarcă meciurile...";
+    try {
+      let combined = [];
+      if (selected === "EUROPE_ALL") {
+        const res = await Promise.allSettled(EUROPE_LEAGUES.map((lg) => fetchLeague(base, lg, markets)));
+        combined = res.filter((r) => r.status === "fulfilled").flatMap((r) => r.value);
+      } else {
+        const lg = EUROPE_LEAGUES.find((x) => x.key === selected) || { key: selected, label: selected };
+        combined = await fetchLeague(base, lg, markets);
+      }
+      const map = new Map();
+      for (const m of combined) map.set(m.id || `${m.home_team}_${m.away_team}`, m);
+      loadedMatches = Array.from(map.values()).sort((a, b) => new Date(a.commence_time) - new Date(b.commence_time));
+      renderMatchesList();
+    } catch (err) { $("wMsg").textContent = "Eroare: " + err.message; }
+  });
+
+  $("parsePasted").addEventListener("click", () => {
+    const lines = ($("pasteOdds").value || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    const chosenDate = $("wDate").value || toLocalYMD(new Date());
+    const parsed = [];
+    lines.forEach((line, i) => {
+      const parts = line.split(/[|;,]/).map((s) => s.trim());
+      const nums = parts.slice(1).map((n) => parseFloat(n.replace(",", "."))).filter((n) => !Number.isNaN(n) && n > 1);
+      if (!nums.length) return;
+      const [h, a] = (parts[0] || `Meci ${i + 1}`).split(/\s+vs\s+|\s*-\s*/i);
+      const outcomes = [{ name: h || "Gazde", price: nums[0] }, ...(nums[1] ? [{ name: "Draw", price: nums[1] }] : []), ...(nums[2] ? [{ name: a || "Oaspeți", price: nums[2] }] : [])];
+      parsed.push({ id: `p_${i}`, _leagueLabel: "Manual", home_team: h || parts[0], away_team: a || "Oaspeți", commence_time: `${chosenDate}T19:00:00`, _customCorners: nums[3] || null, _customCards: nums[4] || null, bookmakers: [{ markets: [{ outcomes }] }] });
+    });
+    if (!parsed.length) { $("wMsg").textContent = "Format invalid."; return; }
+    loadedMatches = parsed;
+    renderMatchesList();
+    document.querySelector('[data-tab="ticketTab"]').click();
+  });
+
+  // Form (10 matches with W / D / L colors)
+  const FORM_KEY = "betcalc_form_map_v1";
+  function parseFormLines(text) {
+    const map = {};
+    for (const line of (text || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean)) {
+      const [team, hist] = line.split("|").map((s) => s && s.trim());
+      if (!team || !hist) continue;
+      const tokens = hist.split(/[\s,;]+/).filter(Boolean).slice(0, 10);
+      let pts = 0, gg = 0, o25 = 0, n = 0;
+      const wdl = [];
+      for (const t of tokens) {
+        const up = t.toUpperCase();
+        const sm = up.match(/^(\d+)\s*[-:]\s*(\d+)$/);
+        if (sm) {
+          const gf = +sm[1], ga = +sm[2]; n++;
+          if (gf > ga) { pts += 3; wdl.push("W"); }
+          else if (gf === ga) { pts += 1; wdl.push("D"); }
+          else wdl.push("L");
+          if (gf > 0 && ga > 0) gg++; if (gf + ga >= 3) o25++;
+        } else if (["W", "V", "D", "L", "Î", "I"].includes(up)) {
+          n++;
+          if (up === "W" || up === "V") { pts += 3; wdl.push("W"); }
+          else if (up === "D") { pts += 1; wdl.push("D"); }
+          else wdl.push("L");
+        }
+      }
+      if (n) map[team.toLowerCase()] = { team, matches: n, ppg: +(pts / n).toFixed(2), bttsRate: +(gg / n).toFixed(2), over25Rate: +(o25 / n).toFixed(2), wdl, raw: tokens.join(",") };
+    }
+    return map;
+  }
+  const getFormMap = () => JSON.parse(localStorage.getItem(FORM_KEY) || "{}");
+  function renderFormVisual(map) {
+    const arr = Object.values(map);
+    if (!arr.length) { $("formVisual").innerHTML = ""; return; }
+    $("pasteForm").value = arr.map((x) => `${x.team} | ${x.raw}`).join("\n");
+    $("formVisual").innerHTML = arr.map((x) => `
+      <div class="form-team-card">
+        <div><strong>${x.team}</strong> <span class="msg">(${x.matches}m • GG ${(x.bttsRate * 100).toFixed(0)}% • 3+ ${(x.over25Rate * 100).toFixed(0)}%)</span></div>
+        <div class="wdl-row">
+          ${(x.wdl || []).map((c) => `<span class="wdl ${c}">${c}</span>`).join("")}
+        </div>
+      </div>
+    `).join("");
+  }
+
+  $("saveForm").addEventListener("click", async () => {
+    const map = parseFormLines($("pasteForm").value);
+    localStorage.setItem(FORM_KEY, JSON.stringify(map));
+    renderFormVisual(map);
+    const base = getDbBase(); if (!base) return;
+    const res = await fetch(`${base}/betcalc/form.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(map) });
+    $("fMsg").textContent = res.ok ? `Salvate ${Object.keys(map).length} echipe.` : `Eroare Cloud (${res.status}).`;
+  });
+  $("loadFormCloud").addEventListener("click", async () => {
+    const base = getDbBase(); if (!base) return;
+    const res = await fetch(`${base}/betcalc/form.json`); const data = await res.json();
+    if (res.ok && data) { localStorage.setItem(FORM_KEY, JSON.stringify(data)); renderFormVisual(data); $("fMsg").textContent = `Încărcate ${Object.keys(data).length} echipe.`; }
+  });
+  renderFormVisual(getFormMap());
+
+  // Injuries (+/- impact)
+  const INJ_KEY = "betcalc_injuries_v1";
+  function parseInjuriesLines(text) {
+    const map = {};
+    for (const line of (text || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean)) {
+      const [team, rawList] = line.split("|").map((s) => s && s.trim());
+      if (!team || !rawList) continue;
+      const players = []; let totalImpact = 0;
+      for (const item of rawList.split(",").map((s) => s.trim()).filter(Boolean)) {
+        const m = item.match(/^(.+?)\s*\(\s*([+-]?\d+(?:\.\d+)?)\s*%?\s*\)$/);
+        if (m) { const val = parseFloat(m[2]); players.push({ name: m[1].trim(), impact: val }); totalImpact += val; }
+        else { players.push({ name: item, impact: -5 }); totalImpact -= 5; }
+      }
+      map[team.toLowerCase()] = { team, totalImpact: +totalImpact.toFixed(1), players, raw: players.map((p) => `${p.name} (${p.impact >= 0 ? "+" : ""}${p.impact}%)`).join(", ") };
+    }
+    return map;
+  }
+  const getInjuriesMap = () => JSON.parse(localStorage.getItem(INJ_KEY) || "{}");
+  const renderInjuriesText = (m) => { const arr = Object.values(m); if (arr.length) $("pasteInjuries").value = arr.map((x) => `${x.team} | ${x.raw}`).join("\n"); };
+
+  $("saveInjuries").addEventListener("click", async () => {
+    const map = parseInjuriesLines($("pasteInjuries").value);
+    localStorage.setItem(INJ_KEY, JSON.stringify(map));
+    const base = getDbBase(); if (!base) return;
+    const res = await fetch(`${base}/betcalc/injuries.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(map) });
+    $("iMsg").textContent = res.ok ? `Salvate absențe pentru ${Object.keys(map).length} echipe.` : `Eroare Cloud (${res.status}).`;
+  });
+  $("loadInjuriesCloud").addEventListener("click", async () => {
+    const base = getDbBase(); if (!base) return;
+    const res = await fetch(`${base}/betcalc/injuries.json`); const data = await res.json();
+    if (res.ok && data) { localStorage.setItem(INJ_KEY, JSON.stringify(data)); renderInjuriesText(data); $("iMsg").textContent = `Încărcate absențe pentru ${Object.keys(data).length} echipe.`; }
+  });
+  renderInjuriesText(getInjuriesMap());
+
+  // Chance Ring SVG
+  function renderRing(segments) {
+    const total = segments.reduce((s, x) => s + Math.max(0.01, x.value), 0);
+    const r = 54, c = 2 * Math.PI * r;
+    let offset = 0;
+    const colors = ["#10b981", "#0ea5e9", "#6366f1", "#f59e0b", "#ec4899", "#14b8a6"];
+    const items = segments.map((s, i) => {
+      const frac = Math.max(0.01, s.value) / total, len = frac * c;
+      const el = `<circle cx="70" cy="70" r="${r}" fill="none" stroke="${colors[i % colors.length]}" stroke-width="18" stroke-dasharray="${len} ${c}" stroke-dashoffset="${-offset}" transform="rotate(-90 70 70)"></circle>`;
+      offset += len;
+      return { el, label: s.label, pct: (frac * 100).toFixed(0), color: colors[i % colors.length] };
+    });
+    return `
+      <div class="ring-card">
+        <svg width="140" height="140" viewBox="0 0 140 140">
+          <circle cx="70" cy="70" r="${r}" fill="none" stroke="rgba(15,23,42,0.1)" stroke-width="18"></circle>
+          ${items.map((x) => x.el).join("")}
+          <text x="70" y="74" text-anchor="middle" fill="#0f172a" font-size="14" font-weight="900">${segments.length} sel.</text>
+        </svg>
+        <div class="legend">${items.map((x) => `<div><span><b style="color:${x.color}">●</b> ${x.label}</span><b>${x.pct}%</b></div>`).join("")}</div>
+      </div>
+    `;
+  }
+
+  // Ticket builder
+  $("buildTicket").addEventListener("click", () => {
+    const pool = getMatchesForDate();
+    if (!pool.length) { $("wMsg").textContent = "Nu sunt meciuri pe data aleasă."; return; }
+
+    const count = Math.max(1, Math.min(8, Number($("tCount").value) || 4));
+    const bank = Math.max(10, Number($("tBank").value) || 100);
+    const style = $("tMarketStyle").value;
+    const formMap = getFormMap();
+    const injMap = getInjuriesMap();
+
+    const scored = [];
+    for (const m of pool) {
+      const outcomes = m.bookmakers?.[0]?.markets?.[0]?.outcomes || [];
+      const home = outcomes.find((o) => o.name === m.home_team) || outcomes[0];
+      const away = outcomes.find((o) => o.name === m.away_team) || outcomes[2];
+      const draw = outcomes.find((o) => o.name === "Draw");
+      if (!home) continue;
+
+      const inv = (1 / home.price) + (away ? 1 / away.price : 0) + (draw ? 1 / draw.price : 0);
+      const pH = (1 / home.price) / inv, pA = away ? (1 / away.price) / inv : 0, pD = draw ? (1 / draw.price) / inv : 0;
+
+      const hF = formMap[m.home_team.toLowerCase()], aF = formMap[m.away_team.toLowerCase()];
+      const hInj = injMap[m.home_team.toLowerCase()], aInj = injMap[m.away_team.toLowerCase()];
+
+      const netImpactPct = +((hInj?.totalImpact || 0) - (aInj?.totalImpact || 0)).toFixed(1);
+      const formDiffPct = +((((hF?.ppg || 1.5) - (aF?.ppg || 1.5)) * 10)).toFixed(1);
+      const pHAdj = Math.min(0.92, Math.max(0.08, pH + (netImpactPct + formDiffPct) / 100));
+      const pAAdj = Math.min(0.92, Math.max(0.08, pA - (netImpactPct + formDiffPct) / 100));
+
+      const balance = 1 - Math.abs(pHAdj - (away ? pAAdj : pHAdj));
+      const ggB = ((hF?.bttsRate || 0) + (aF?.bttsRate || 0)) * 35;
+      const o25B = ((hF?.over25Rate || 0) + (aF?.over25Rate || 0)) * 35;
+
+      const missingInfo = [
+        hInj?.players?.length ? `${m.home_team}: ${hInj.raw}` : null,
+        aInj?.players?.length ? `${m.away_team}: ${aInj.raw}` : null
+      ].filter(Boolean).join(" • ") || "Lot fără absențe introduse";
+
+      const opts = [
+        { key: "psf_x", bet: "Pauză sau Final Egal (PSF X)", odds: draw ? +(draw.price * 1.15).toFixed(2) : 3.20, score: pD * 110 + balance * 28, real: false, prob: Math.max(0.15, pD * 0.75) },
+        { key: "gg", bet: "Ambele marchează (GG)", odds: 1.75, score: balance * 52 + ggB, real: false, prob: 0.55 },
+        { key: "o25", bet: "Peste 2.5 goluri (3+)", odds: 1.85, score: balance * 50 + o25B, real: false, prob: 0.52 },
+        { key: "corners", bet: "Peste 9.5 cornere", odds: m._customCorners || 1.85, score: balance * 54 + o25B * 0.4, real: Boolean(m._customCorners), prob: 0.50 },
+        { key: "cards", bet: "Peste 3.5 cartonașe", odds: m._customCards || 1.90, score: balance * 49, real: Boolean(m._customCards), prob: 0.48 },
+        { key: "1x2", bet: pHAdj >= pAAdj ? `Victorie ${m.home_team}` : `Victorie ${m.away_team}`, odds: pHAdj >= pAAdj ? home.price : (away ? away.price : home.price), score: Math.max(pHAdj * home.price, pAAdj * (away?.price || home.price)) * 58, real: true, prob: Math.max(pHAdj, pAAdj) }
+      ];
+
+      const mapStyle = { psf_x: 0, btts: 1, o25: 2, corners: 3, cards: 4 };
+      const forced = style in mapStyle ? opts[mapStyle[style]] : null;
+      scored.push({ match: `${m.home_team} vs ${m.away_team}`, league: m._leagueLabel || "", time: fmtDate(m.commence_time), formDiffPct, netImpactPct, missingInfo, forced, opts });
+    }
+
+    const picks = [];
+    const usedMarkets = new Map();
+
+    if (style !== "all_markets") {
+      scored.sort((a, b) => b.forced.score - a.forced.score);
+      for (const item of scored.slice(0, count)) picks.push({ ...item, ...item.forced });
+    } else {
+      scored.sort((a, b) => Math.max(...b.opts.map((o) => o.score)) - Math.max(...a.opts.map((o) => o.score)));
+      for (const item of scored) {
+        if (picks.length >= count) break;
+        const ranked = item.opts
+          .map((o) => ({ ...o, adjScore: o.score - (usedMarkets.get(o.key) || 0) * 30 }))
+          .sort((a, b) => b.adjScore - a.adjScore);
+        const chosen = ranked[0];
+        usedMarkets.set(chosen.key, (usedMarkets.get(chosen.key) || 0) + 1);
+        picks.push({ match: item.match, league: item.league, time: item.time, formDiffPct: item.formDiffPct, netImpactPct: item.netImpactPct, missingInfo: item.missingInfo, ...chosen });
+      }
+    }
+
+    if (!picks.length) return;
+    const totalOdds = picks.reduce((a, p) => a * p.odds, 1);
+    const stake = +(bank * 0.05).toFixed(2);
+    const estReturn = +(stake * totalOdds).toFixed(2);
+
+    lastGeneratedTicket = {
+      note: `${$("wDate").value} (${picks.length}m): ${picks.map((p) => `${p.match.split(" vs ")[0]} [${p.bet.split(" (")[0]}]`).join(", ")}`,
+      stake, odds: +totalOdds.toFixed(2), estReturn
+    };
+
+    $("ticketBox").innerHTML = `
+      <div class="glass-card">
+        <div class="card-head">
+          <span class="card-title">Biletul tău — ${$("wDate").value}</span>
+          <span class="pill-tag">Cotă totală: ${totalOdds.toFixed(2)}</span>
+        </div>
+        <div class="ticket-layout">
+          <div>
+            ${picks.map((p) => `
+              <div class="pick-card">
+                <div>
+                  <div class="pick-main">${p.match}</div>
+                  <div class="pick-sub">${p.time} • ${p.league}</div>
+                  <div class="pick-bet">Joacă: ${p.bet}</div>
+                  <div class="impact-row">
+                    <span class="impact-pill ${p.formDiffPct >= 0 ? "pos" : "neg"}">Formă 10m: ${p.formDiffPct >= 0 ? "+" : ""}${p.formDiffPct}%</span>
+                    <span class="impact-pill ${p.netImpactPct >= 0 ? "pos" : "neg"}">Absențe: ${p.netImpactPct >= 0 ? "+" : ""}${p.netImpactPct}%</span>
+                  </div>
+                  <div class="pick-sub">${p.missingInfo}</div>
+                </div>
+                <div class="odds-box">
+                  <div class="odds-num">${p.odds.toFixed(2)}</div>
+                  <span class="kind ${p.real ? "real" : "est"}">${p.real ? "cotă" : "estimare"}</span>
+                </div>
+              </div>
+            `).join("")}
+            <div class="kpis">
+              <div class="kpi"><small>Miză (5%)</small><div class="v">${stake.toFixed(2)}</div></div>
+              <div class="kpi"><small>Retur estimat</small><div class="v ok">${estReturn.toFixed(2)}</div></div>
+            </div>
+            <div class="btns"><button class="btn primary" id="sendTicketJournal">Trimite în Istoric Bilete</button></div>
+          </div>
+          ${renderRing(picks.map((p) => ({ label: p.match.split(" vs ")[0], value: p.prob })))}
+        </div>
+      </div>
+    `;
+
+    $("sendTicketJournal").addEventListener("click", () => {
+      const logs = getLogs();
+      logs.unshift({ id: "t_" + Date.now(), note: lastGeneratedTicket.note, stake: lastGeneratedTicket.stake, odds: lastGeneratedTicket.odds, status: "pending", profit: 0, ts: Date.now() });
+      setLogs(logs);
+      document.querySelector('[data-tab="journalTab"]').click();
+    });
+  });
+
+  $("copyTicket").addEventListener("click", async () => {
+    if (!lastGeneratedTicket) return;
+    const txt = `${lastGeneratedTicket.note} | Cotă: ${lastGeneratedTicket.odds} | Miză: ${lastGeneratedTicket.stake}`;
+    try { await navigator.clipboard.writeText(txt); $("wMsg").textContent = "Bilet copiat."; } catch { $("wMsg").textContent = txt; }
+  });
+
+  // Journal W / D / L + RTDB
+  const LOG_KEY = "betcalc_journal_v1", DB_KEY = "betcalc_rtdb_url";
+  if (localStorage.getItem(DB_KEY)) $("dbUrl").value = localStorage.getItem(DB_KEY);
+  const getLogs = () => JSON.parse(localStorage.getItem(LOG_KEY) || "[]");
+  const setLogs = (arr) => { localStorage.setItem(LOG_KEY, JSON.stringify(arr)); renderLogs(); };
+  const getDbBase = () => { const b = $("dbUrl").value.trim().replace(/\/+$/, ""); if (b) localStorage.setItem(DB_KEY, b); return b; };
+
+  window.setTicketStatus = (idx, status) => {
+    const logs = getLogs();
+    const item = logs[idx];
+    if (!item) return;
+    item.status = status;
+    if (status === "win") item.profit = +(Number(item.stake) * (Number(item.odds) - 1)).toFixed(2);
+    else if (status === "loss") item.profit = +(-Number(item.stake)).toFixed(2);
+    else item.profit = 0;
+    setLogs(logs);
+  };
+
+  window.deleteTicket = (idx) => { const logs = getLogs(); logs.splice(idx, 1); setLogs(logs); };
+
+  function renderLogs() {
+    const logs = getLogs();
+    const wins = logs.filter((x) => x.status === "win").length;
+    const losses = logs.filter((x) => x.status === "loss").length;
+    const settled = wins + losses;
+    const winRate = settled ? ((wins / settled) * 100).toFixed(0) : "0";
+    const totalStake = logs.filter((x) => x.status === "win" || x.status === "loss").reduce((s, x) => s + (+x.stake || 0), 0);
+    const totalProfit = logs.reduce((s, x) => s + (+x.profit || 0), 0);
+    const roi = totalStake ? ((totalProfit / totalStake) * 100).toFixed(1) : "0.0";
+
+    $("jKpis").innerHTML = `
+      <div class="kpi"><small>Bilete</small><div class="v">${logs.length}</div></div>
+      <div class="kpi"><small>W (Verzi)</small><div class="v ok">${wins}</div></div>
+      <div class="kpi"><small>L (Roșii)</small><div class="v bad">${losses}</div></div>
+      <div class="kpi"><small>Win Rate</small><div class="v">${winRate}%</div></div>
+      <div class="kpi"><small>Profit net</small><div class="v ${totalProfit >= 0 ? "ok" : "bad"}">${totalProfit.toFixed(2)}</div></div>
+      <div class="kpi"><small>ROI</small><div class="v ${+roi >= 0 ? "ok" : "bad"}">${roi}%</div></div>
+    `;
+
+    if (!logs.length) {
+      $("jCards").innerHTML = `<div class="glass-card"><div class="msg">Nu ai încă bilete în istoric.</div></div>`;
+      return;
+    }
+
+    $("jCards").innerHTML = logs.map((x, idx) => {
+      const st = x.status || (Number(x.profit) > 0 ? "win" : Number(x.profit) < 0 ? "loss" : "pending");
+      const badgeText = st === "win" ? "W • VERDE" : st === "loss" ? "L • ROȘU" : "D / ÎN AȘTEPTARE";
+      return `
+        <div class="hist-card ${st}">
+          <div class="match-top">
+            <span class="status-badge ${st}">${badgeText}</span>
+            <span class="msg" style="margin:0;">${x.ts ? fmtDate(x.ts) : ""}</span>
+          </div>
+          <div class="pick-main" style="margin-top:6px;">${x.note || "Bilet"}</div>
+          <div class="pick-sub">Miză: <b>${Number(x.stake).toFixed(2)}</b> • Cotă: <b>${Number(x.odds).toFixed(2)}</b> • Profit: <b class="${Number(x.profit) >= 0 ? "ok" : "bad"}">${st === "pending" ? "—" : Number(x.profit).toFixed(2)}</b></div>
+          <div class="btns" style="margin-top:9px;">
+            <button class="btn green xs" onclick="setTicketStatus(${idx}, 'win')">W</button>
+            <button class="btn red xs" onclick="setTicketStatus(${idx}, 'loss')">L</button>
+            <button class="btn soft xs" onclick="setTicketStatus(${idx}, 'pending')">Reset</button>
+            <button class="btn soft xs" onclick="deleteTicket(${idx})">Șterge</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  $("addLog").addEventListener("click", () => {
+    const note = $("jNote").value.trim() || "Bilet", stake = +$("jStake").value || 0, odds = +$("jOdds").value || 1, status = $("jRes").value;
+    const profit = status === "win" ? +(stake * (odds - 1)).toFixed(2) : status === "loss" ? -stake : 0;
+    const logs = getLogs(); logs.unshift({ id: "m_" + Date.now(), note, stake, odds, status, profit, ts: Date.now() }); setLogs(logs);
+  });
+  $("syncPush").addEventListener("click", async () => {
+    const b = getDbBase(); if (!b) return;
+    const r = await fetch(`${b}/betcalc/journal.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(getLogs()) });
+    $("jMsg").textContent = r.ok ? "Sincronizat în Cloud." : `Eroare (${r.status}).`;
+  });
+  $("syncPull").addEventListener("click", async () => {
+    const b = getDbBase(); if (!b) return;
+    const r = await fetch(`${b}/betcalc/journal.json`); const d = await r.json();
+    if (r.ok) { setLogs(Array.isArray(d) ? d : d ? Object.values(d) : []); $("jMsg").textContent = "Încărcat din Cloud."; }
+  });
+  $("clearLog").addEventListener("click", () => setLogs([]));
+  renderLogs();
+</script>
+</body>
+</html>
