@@ -1,0 +1,728 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>BetCalc Pro</title>
+  <style>
+    :root {
+      --bg-a: #eef4ff;
+      --bg-b: #f7f3ff;
+      --bg-c: #e7f8f2;
+      --glass: rgba(255, 255, 255, 0.74);
+      --glass-strong: rgba(255, 255, 255, 0.90);
+      --glass-border: rgba(255, 255, 255, 0.96);
+      --line: rgba(15, 23, 42, 0.10);
+      --ink: #0f172a;
+      --muted: #526076;
+      --accent: #0ea5e9;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #e11d48;
+      --radius: 22px;
+      --shadow: 0 18px 45px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: ui-sans-serif, system-ui, -apple-system, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(680px 460px at 12% 8%, rgba(14, 165, 233, 0.22), transparent 62%),
+        radial-gradient(620px 460px at 88% 12%, rgba(168, 85, 247, 0.18), transparent 60%),
+        radial-gradient(700px 500px at 55% 95%, rgba(16, 185, 129, 0.18), transparent 62%),
+        linear-gradient(160deg, var(--bg-a), var(--bg-b) 52%, var(--bg-c));
+      padding: 16px 14px 64px;
+    }
+
+    .wrap { max-width: 1060px; margin: 0 auto; }
+
+    /* Topbar static + animație discretă */
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 14px 18px; border-radius: 26px;
+      background: var(--glass-strong);
+      backdrop-filter: blur(22px) saturate(165%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 42px; height: 42px; border-radius: 14px;
+      display: grid; place-items: center; font-weight: 900; color: #fff;
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      box-shadow: 0 10px 22px rgba(14, 165, 233, 0.28);
+      animation: logoFloat 3.6s ease-in-out infinite;
+    }
+    @keyframes logoFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+
+    h1 {
+      margin: 0; font-size: 1.2rem; letter-spacing: -0.02em;
+      background: linear-gradient(90deg, #0f172a 0%, #0ea5e9 45%, #10b981 70%, #0f172a 100%);
+      background-size: 220% auto;
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      animation: titleShimmer 5.5s linear infinite;
+    }
+    @keyframes titleShimmer { to { background-position: 220% center; } }
+
+    .sub { font-size: 0.8rem; color: var(--muted); margin-top: 2px; display: flex; align-items: center; }
+    .live-dot {
+      display: inline-block; width: 7px; height: 7px; border-radius: 999px;
+      background: var(--green); margin-right: 7px;
+      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6);
+      animation: pulseDot 1.8s infinite;
+    }
+    @keyframes pulseDot {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6); }
+      70% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    .top-stats { display: flex; gap: 8px; flex-wrap: wrap; }
+    .mini-pill {
+      padding: 6px 11px; border-radius: 999px; font-size: 0.76rem; font-weight: 800;
+      background: rgba(255, 255, 255, 0.82); border: 1px solid var(--line); color: var(--ink);
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
+      padding: 6px; border-radius: 20px;
+      background: var(--glass); backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border); box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab {
+      flex: 0 0 auto; border: 0; background: transparent; color: var(--muted);
+      padding: 10px 16px; border-radius: 14px; font-weight: 700; font-size: 0.88rem;
+      cursor: pointer; transition: all 0.18s ease;
+    }
+    .tab.active { background: #ffffff; color: var(--ink); box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08); }
+
+    /* Panels & Cards */
+    .panel { display: none; animation: rise 0.2s ease; }
+    .panel.active { display: block; }
+    @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+    .glass-card {
+      background: var(--glass);
+      backdrop-filter: blur(20px) saturate(150%);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+    .card-title { font-size: 0.98rem; font-weight: 800; }
+    .pill-tag { font-size: 0.74rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: rgba(14, 165, 233, 0.14); color: #0369a1; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; }
+    label { display: block; font-size: 0.76rem; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
+    input, select {
+      width: 100%; padding: 11px 13px; border-radius: 14px;
+      border: 1px solid var(--line); background: rgba(255, 255, 255, 0.88);
+      color: var(--ink); font-size: 0.92rem; font-family: inherit; outline: none;
+    }
+
+    .btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .btn {
+      border: 0; border-radius: 14px; padding: 10px 15px; font-weight: 800; font-size: 0.86rem;
+      cursor: pointer; transition: transform 0.12s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn.primary { background: linear-gradient(135deg, #0ea5e9, #2563eb); color: #fff; box-shadow: 0 8px 20px rgba(37, 99, 235, 0.22); }
+    .btn.green { background: linear-gradient(135deg, #10b981, #059669); color: #fff; box-shadow: 0 8px 20px rgba(16, 185, 129, 0.22); }
+    .btn.red { background: linear-gradient(135deg, #f43f5e, #e11d48); color: #fff; }
+    .btn.soft { background: rgba(255, 255, 255, 0.90); color: var(--ink); border: 1px solid var(--line); }
+    .btn.xs { padding: 6px 10px; font-size: 0.76rem; border-radius: 10px; }
+
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 12px; }
+    .kpi { background: rgba(255, 255, 255, 0.82); border: 1px solid var(--line); border-radius: 16px; padding: 12px; }
+    .kpi small { color: var(--muted); font-weight: 700; font-size: 0.73rem; }
+    .kpi .v { font-size: 1.18rem; font-weight: 900; margin-top: 3px; }
+    .ok { color: #059669; }
+    .bad { color: #e11d48; }
+
+    /* Ticket pack cards */
+    .packs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px; }
+    .pack-card {
+      background: rgba(255, 255, 255, 0.88); border: 1px solid var(--line);
+      border-radius: 18px; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+    }
+    .pack-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .pack-prob { font-size: 1.42rem; font-weight: 900; color: #059669; line-height: 1; }
+    .pack-odds { font-size: 0.86rem; font-weight: 800; color: var(--muted); }
+    .pack-line { font-size: 0.82rem; color: var(--ink); padding: 6px 0; border-bottom: 1px dashed rgba(15, 23, 42, 0.08); display: flex; justify-content: space-between; gap: 8px; }
+    .pack-line:last-child { border-bottom: 0; }
+    .prob-bar { height: 6px; border-radius: 999px; background: rgba(15, 23, 42, 0.08); overflow: hidden; margin-top: 6px; }
+    .prob-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #0ea5e9, #10b981); }
+
+    /* Sorted odds rows */
+    .sort-row {
+      background: rgba(255, 255, 255, 0.86); border: 1px solid var(--line);
+      border-radius: 16px; padding: 12px 14px; margin-bottom: 9px;
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    .chance-box { text-align: right; min-width: 100px; }
+    .chance-big { font-size: 1.28rem; font-weight: 900; line-height: 1; }
+    .chance-sub { font-size: 0.82rem; font-weight: 800; color: var(--muted); margin-top: 3px; }
+
+    /* Journal */
+    .hist-card {
+      background: rgba(255, 255, 255, 0.88); border: 1px solid var(--line);
+      border-left: 5px solid #94a3b8; border-radius: 16px; padding: 13px 14px; margin-top: 10px;
+    }
+    .hist-card.win { border-left-color: #10b981; background: rgba(236, 253, 245, 0.92); }
+    .hist-card.loss { border-left-color: #ef4444; background: rgba(255, 241, 242, 0.92); }
+    .status-badge { font-size: 0.72rem; font-weight: 900; padding: 3px 9px; border-radius: 999px; text-transform: uppercase; }
+    .status-badge.win { background: rgba(16, 185, 129, 0.2); color: #047857; }
+    .status-badge.loss { background: rgba(239, 68, 68, 0.16); color: #be123c; }
+    .status-badge.pending { background: rgba(245, 158, 11, 0.18); color: #b45309; }
+
+    .msg { font-size: 0.84rem; color: var(--muted); margin-top: 10px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">BC</div>
+      <div>
+        <h1>BetCalc Pro</h1>
+        <div class="sub"><span class="live-dot"></span><span id="liveSubtitle">Europa Live • Pachete automate &amp; șanse %</span></div>
+      </div>
+    </div>
+    <div class="top-stats">
+      <span class="mini-pill" id="hdrMatches">0 meciuri</span>
+      <span class="mini-pill" id="hdrPnl">P&amp;L: 0.00</span>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="packsTab">Bilete &amp; Pachete</button>
+    <button class="tab" data-tab="ladderTab">Cote Mici → Mari</button>
+    <button class="tab" data-tab="journalTab">Istoric Pariuri</button>
+  </nav>
+
+  <!-- 1. PACHETE AUTOMATE (5, 10, 15 BILETE) + SCARĂ 100 -->
+  <section id="packsTab" class="panel active">
+    <div class="glass-card">
+      <div class="card-head">
+        <span class="card-title">Generator automat de bilete (5 / 10 / 15)</span>
+        <span class="pill-tag" id="poolSummary">0 meciuri reale</span>
+      </div>
+      <div class="grid">
+        <div><label>Data meciurilor</label><input id="wDate" type="date"></div>
+        <div>
+          <label>Competiție</label>
+          <select id="wSport">
+            <option value="EUROPE_ALL">Toată Europa (Ligi + Cupe)</option>
+            <option value="soccer_epl">Anglia — EPL</option>
+            <option value="soccer_spain_la_liga">Spania — La Liga</option>
+            <option value="soccer_italy_serie_a">Italia — Serie A</option>
+            <option value="soccer_germany_bundesliga">Germania — Bundesliga</option>
+            <option value="soccer_france_ligue_one">Franța — Ligue 1</option>
+            <option value="soccer_uefa_europa_league">Europa League</option>
+            <option value="soccer_uefa_europa_conference_league">Conference League</option>
+          </select>
+        </div>
+        <div>
+          <label>Meciuri per bilet</label>
+          <select id="legsPerTicket">
+            <option value="2">2 meciuri (Dublă)</option>
+            <option value="3" selected>3 meciuri (Triplă)</option>
+            <option value="4">4 meciuri</option>
+          </select>
+        </div>
+        <div><label>Miză / bilet</label><input id="stakePerTicket" type="number" value="20" min="1" step="5"></div>
+      </div>
+      <div class="btns">
+        <button class="btn primary" id="loadMatches">Încarcă meciurile reale</button>
+        <button class="btn soft" id="setToday">Azi</button>
+        <button class="btn soft" id="setTomorrow">Mâine</button>
+        <button class="btn green" data-pack="5">Generează 5 bilete</button>
+        <button class="btn green" data-pack="10">Generează 10 bilete</button>
+        <button class="btn green" data-pack="15">Generează 15 bilete</button>
+        <button class="btn soft" id="genLadder100">Scară 100 (50/30/15/5)</button>
+      </div>
+      <div class="msg" id="wMsg">Apasă „Încarcă meciurile reale”, apoi alege 5, 10, 15 bilete sau Scara 100.</div>
+    </div>
+
+    <div id="packsBox"></div>
+    <div id="ladder100Box"></div>
+  </section>
+
+  <!-- 2. COTE MICI -> MARI -->
+  <section id="ladderTab" class="panel">
+    <div class="glass-card">
+      <div class="card-head">
+        <span class="card-title">Meciuri sortate de la cota mică la cota mare</span>
+        <span class="pill-tag" id="ladderCount">0 selecții</span>
+      </div>
+      <div class="grid">
+        <div>
+          <label>Cotă maximă filtru</label>
+          <select id="maxOddsFilter">
+            <option value="1.50">Până la @1.50 (Super favorite)</option>
+            <option value="1.80">Până la @1.80</option>
+            <option value="2.20" selected>Până la @2.20</option>
+            <option value="99">Toate cotele</option>
+          </select>
+        </div>
+      </div>
+      <div id="ladderList" style="margin-top:12px;"><div class="msg">Încarcă meciurile reale din tab-ul „Bilete &amp; Pachete”.</div></div>
+    </div>
+  </section>
+
+  <!-- 3. ISTORIC PARIURI -->
+  <section id="journalTab" class="panel">
+    <div class="glass-card">
+      <div class="card-head">
+        <span class="card-title">Istoric pariuri (W verde • L roșu)</span>
+        <span class="pill-tag">Cloud Sync</span>
+      </div>
+      <div class="grid">
+        <div><label>URL Firebase RTDB</label><input id="dbUrl" type="url" value="https://bugetulmeu-4f3a4-default-rtdb.europe-west1.firebasedatabase.app"></div>
+        <div><label>Notă bilet</label><input id="jNote" type="text" placeholder="Ex. Pachet 5 bilete"></div>
+        <div><label>Miză</label><input id="jStake" type="number" value="20"></div>
+        <div><label>Cotă</label><input id="jOdds" type="number" value="4.50" step="0.05"></div>
+        <div>
+          <label>Status</label>
+          <select id="jRes">
+            <option value="pending">În așteptare</option>
+            <option value="win">W — Verde</option>
+            <option value="loss">L — Roșu</option>
+          </select>
+        </div>
+      </div>
+      <div class="btns">
+        <button class="btn primary" id="addLog">Adaugă</button>
+        <button class="btn green" id="syncPush">Sync Cloud</button>
+        <button class="btn soft" id="syncPull">Încarcă Cloud</button>
+        <button class="btn soft" id="clearLog">Șterge tot</button>
+      </div>
+      <div class="msg" id="jMsg">Trimite orice bilet din pachet direct aici sau marchează W / L.</div>
+      <div class="kpis" id="jKpis"></div>
+    </div>
+    <div id="jCards"></div>
+  </section>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const WORKER_URL = "https://bet-proxy.smartdeal-buyonline.workers.dev";
+  const EUROPE_LEAGUES = [
+    { key: "soccer_epl", label: "EPL" },
+    { key: "soccer_spain_la_liga", label: "La Liga" },
+    { key: "soccer_italy_serie_a", label: "Serie A" },
+    { key: "soccer_germany_bundesliga", label: "Bundesliga" },
+    { key: "soccer_france_ligue_one", label: "Ligue 1" },
+    { key: "soccer_uefa_europa_league", label: "UEL" },
+    { key: "soccer_uefa_europa_conference_league", label: "UECL" }
+  ];
+
+  let loadedMatches = [];
+  let currentPacks = [];
+
+  document.querySelectorAll(".tab").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+      btn.classList.add("active");
+      $(btn.dataset.tab).classList.add("active");
+      if (btn.dataset.tab === "ladderTab") renderLadder();
+    });
+  });
+
+  const toLocalYMD = (dObj) => { const d = new Date(dObj); return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("sv-SE"); };
+  const fmtDate = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? "" : d.toLocaleString("ro-RO", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }); };
+
+  $("wDate").value = toLocalYMD(new Date());
+  $("setToday").addEventListener("click", () => { $("wDate").value = toLocalYMD(new Date()); refreshViews(); });
+  $("setTomorrow").addEventListener("click", () => { $("wDate").value = toLocalYMD(new Date(Date.now() + 86400000)); refreshViews(); });
+  $("wDate").addEventListener("change", refreshViews);
+  $("maxOddsFilter").addEventListener("change", renderLadder);
+
+  const subMsgs = ["Europa Live • Pachete 5 / 10 / 15", "Scară 100 • 50 / 30 / 15 / 5", "Istoric W/L sincronizat"];
+  let subIdx = 0;
+  setInterval(() => {
+    subIdx = (subIdx + 1) % subMsgs.length;
+    $("liveSubtitle").textContent = (loadedMatches.length && subIdx === 0) ? `${loadedMatches.length} meciuri reale încărcate` : subMsgs[subIdx];
+  }, 4000);
+
+  function getDayMatches() {
+    if (!loadedMatches.length) return [];
+    const d = $("wDate").value;
+    const exact = loadedMatches.filter((m) => toLocalYMD(m.commence_time) === d);
+    return exact.length ? exact : loadedMatches;
+  }
+
+  function extractFavoriteLegs(matches) {
+    const legs = [];
+    for (const m of matches) {
+      const outcomes = m.bookmakers?.[0]?.markets?.[0]?.outcomes || [];
+      if (!outcomes.length) continue;
+      const valid = outcomes.filter((o) => Number(o.price) > 1.05);
+      if (!valid.length) continue;
+      valid.sort((a, b) => a.price - b.price);
+      const best = valid[0];
+      const invAll = valid.reduce((s, o) => s + 1 / o.price, 0);
+      const prob = Math.min(0.92, Math.max(0.18, (1 / best.price) / invAll));
+      legs.push({
+        match: `${m.home_team} vs ${m.away_team}`,
+        league: m._leagueLabel || "",
+        time: fmtDate(m.commence_time),
+        pick: best.name === "Draw" ? "X (Egal)" : `Victorie ${best.name}`,
+        odds: Number(best.price),
+        prob
+      });
+    }
+    return legs.sort((a, b) => a.odds - b.odds);
+  }
+
+  function refreshViews() {
+    const pool = getDayMatches();
+    const legs = extractFavoriteLegs(pool);
+    $("poolSummary").textContent = `${pool.length} meciuri • ${legs.length} cote`;
+    $("hdrMatches").textContent = `${pool.length} meciuri`;
+    renderLadder(legs);
+    if (window._ladder100) buildLadder100();
+  }
+
+  function renderLadder(precomputedLegs) {
+    const legs = precomputedLegs || extractFavoriteLegs(getDayMatches());
+    const maxOdds = Number($("maxOddsFilter").value) || 99;
+    const filtered = legs.filter((l) => l.odds <= maxOdds);
+    $("ladderCount").textContent = `${filtered.length} meciuri`;
+
+    if (!filtered.length) {
+      $("ladderList").innerHTML = `<div class="msg">Nu sunt meciuri în filtrul selectat.</div>`;
+      return;
+    }
+
+    $("ladderList").innerHTML = filtered.map((l, i) => `
+      <div class="sort-row">
+        <div>
+          <span class="pill-tag">#${i + 1} • ${l.league}</span>
+          <div style="font-weight:800; margin-top:4px;">${l.match}</div>
+          <div style="font-size:0.8rem; color:var(--muted);">${l.time} • <b>${l.pick}</b></div>
+        </div>
+        <div class="chance-box">
+          <div class="chance-big ok">${Math.round(l.prob * 100)}%</div>
+          <div class="chance-sub">@ ${l.odds.toFixed(2)}</div>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  async function fetchLeague(league) {
+    const res = await fetch(`${WORKER_URL}/?sport=${encodeURIComponent(league.key)}&regions=eu&markets=h2h`);
+    const data = await res.json();
+    const rows = Array.isArray(data) ? data : (Array.isArray(data?.matches) ? data.matches : []);
+    return rows.map((m) => ({ ...m, _leagueLabel: league.label }));
+  }
+
+  $("loadMatches").addEventListener("click", async () => {
+    const sel = $("wSport").value;
+    $("wMsg").textContent = "Se încarcă meciurile reale...";
+    try {
+      let all = [];
+      if (sel === "EUROPE_ALL") {
+        const res = await Promise.allSettled(EUROPE_LEAGUES.map(fetchLeague));
+        all = res.filter((r) => r.status === "fulfilled").flatMap((r) => r.value);
+      } else {
+        const lg = EUROPE_LEAGUES.find((x) => x.key === sel) || { key: sel, label: sel };
+        all = await fetchLeague(lg);
+      }
+      const map = new Map();
+      for (const m of all) map.set(m.id || `${m.home_team}_${m.away_team}`, m);
+      loadedMatches = Array.from(map.values()).sort((a, b) => new Date(a.commence_time) - new Date(b.commence_time));
+      refreshViews();
+      buildLadder100();
+      const exactCount = loadedMatches.filter((m) => toLocalYMD(m.commence_time) === $("wDate").value).length;
+      $("wMsg").textContent = exactCount
+        ? `${exactCount} meciuri reale pe ${$("wDate").value}. Apasă 5, 10, 15 bilete sau Scara 100.`
+        : `${loadedMatches.length} meciuri reale disponibile (folosesc lista activă).`;
+    } catch (e) {
+      $("wMsg").textContent = "Eroare la încărcare: " + e.message;
+    }
+  });
+
+  // Generator pachete 5, 10, 15 bilete
+  document.querySelectorAll("[data-pack]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const packSize = Number(btn.dataset.pack) || 5;
+      const pool = getDayMatches();
+      const legs = extractFavoriteLegs(pool);
+      if (legs.length < 2) { $("wMsg").textContent = "Încarcă întâi meciurile reale."; return; }
+
+      const legsPer = Math.min(legs.length, Number($("legsPerTicket").value) || 3);
+      const stake = Math.max(1, Number($("stakePerTicket").value) || 20);
+      const packs = [];
+
+      for (let t = 0; t < packSize; t++) {
+        const picks = [];
+        const step = Math.max(1, Math.floor(legs.length / legsPer));
+        for (let k = 0; k < legsPer; k++) {
+          const idx = (t * 2 + k * step + (t % 3)) % legs.length;
+          const cand = legs[idx];
+          if (!picks.some((p) => p.match === cand.match)) picks.push(cand);
+        }
+        while (picks.length < legsPer && picks.length < legs.length) {
+          const extra = legs[(t + picks.length) % legs.length];
+          if (!picks.some((p) => p.match === extra.match)) picks.push(extra);
+        }
+
+        const totalOdds = picks.reduce((a, p) => a * p.odds, 1);
+        const comboProb = picks.reduce((a, p) => a * p.prob, 1);
+        const avgProb = picks.reduce((a, p) => a + p.prob, 0) / picks.length;
+        const plusOneProb = comboProb * avgProb;
+        const dropPp = ((comboProb - plusOneProb) * 100).toFixed(1);
+
+        packs.push({ id: t + 1, picks, totalOdds, comboProb, plusOneProb, dropPp, stake, estReturn: stake * totalOdds });
+      }
+
+      currentPacks = packs;
+      const avgCombo = (packs.reduce((s, p) => s + p.comboProb, 0) / packs.length) * 100;
+      const totalStake = stake * packs.length;
+
+      $("packsBox").innerHTML = `
+        <div class="glass-card">
+          <div class="card-head">
+            <span class="card-title">Pachet generat: ${packs.length} bilete</span>
+            <span class="pill-tag">Șansă medie: ${avgCombo.toFixed(1)}% • Miză totală: ${totalStake.toFixed(2)}</span>
+          </div>
+          <div class="packs-grid">
+            ${packs.map((pk, idx) => `
+              <div class="pack-card">
+                <div>
+                  <div class="pack-top">
+                    <span class="pill-tag">Bilet #${pk.id}</span>
+                    <div style="text-align:right;">
+                      <div class="pack-prob">${(pk.comboProb * 100).toFixed(1)}%</div>
+                      <div class="pack-odds">@ ${pk.totalOdds.toFixed(2)}</div>
+                    </div>
+                  </div>
+                  <div class="prob-bar"><div class="prob-fill" style="width:${Math.min(100, Math.round(pk.comboProb * 100 * 3))}%;"></div></div>
+                  <div style="margin-top:8px;">
+                    ${pk.picks.map((p) => `
+                      <div class="pack-line">
+                        <span><b>${Math.round(p.prob * 100)}%</b> ${p.match} (${p.pick})</span>
+                        <b>@${p.odds.toFixed(2)}</b>
+                      </div>
+                    `).join("")}
+                  </div>
+                </div>
+                <div>
+                  <div style="font-size:0.78rem; color:var(--muted);">
+                    +1 meci: <b class="bad">${(pk.plusOneProb * 100).toFixed(1)}% (-${pk.dropPp} pp)</b> • Retur: <b>${pk.estReturn.toFixed(2)}</b>
+                  </div>
+                  <div class="btns" style="margin-top:8px;">
+                    <button class="btn primary xs" onclick="sendPackToJournal(${idx})">Trimite în Istoric</button>
+                  </div>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    });
+  });
+
+  // Subdiviziune 100 lei (50 / 30 / 15 / 5)
+  function buildLadder100() {
+    const pool = getDayMatches();
+    const legs = extractFavoriteLegs(pool);
+    const box = $("ladder100Box");
+    if (!box) return;
+
+    if (legs.length < 2) {
+      box.innerHTML = `<div class="glass-card"><div class="msg">Încarcă meciurile reale ca să generez Scara 100 (50 / 30 / 15 / 5).</div></div>`;
+      return;
+    }
+
+    const tiers = [
+      { name: "T1 • Recuperare 100", stake: 50, count: 2, offset: 0 },
+      { name: "T2 • Profit", stake: 30, count: 2, offset: 2 },
+      { name: "T3 • Boost", stake: 15, count: 3, offset: 4 },
+      { name: "T4 • Shot", stake: 5, count: 4, offset: 6 }
+    ];
+
+    const built = tiers.map((tr, ti) => {
+      const picks = [];
+      for (let k = 0; k < tr.count; k++) {
+        const cand = legs[(tr.offset + k + ti) % legs.length];
+        if (!picks.some((p) => p.match === cand.match)) picks.push(cand);
+      }
+      const odds = picks.reduce((a, p) => a * p.odds, 1);
+      const prob = picks.reduce((a, p) => a * p.prob, 1);
+      const ret = tr.stake * odds;
+      const coversAll = ti === 0 ? ret >= 100 : true;
+      return { ...tr, picks, odds, prob, ret, coversAll };
+    });
+
+    window._ladder100 = built;
+
+    box.innerHTML = `
+      <div class="glass-card">
+        <div class="card-head">
+          <span class="card-title">Scară 100 lei (50 • 30 • 15 • 5)</span>
+          <span class="pill-tag">T1 țintă: ≥100 lei retur</span>
+        </div>
+        <div class="packs-grid">
+          ${built.map((b, i) => `
+            <div class="pack-card">
+              <div>
+                <div class="pack-top">
+                  <span class="pill-tag">${b.name}</span>
+                  <div style="text-align:right;">
+                    <div class="pack-prob">${(b.prob * 100).toFixed(1)}%</div>
+                    <div class="pack-odds">@ ${b.odds.toFixed(2)} • ${b.stake} lei</div>
+                  </div>
+                </div>
+                <div class="prob-bar"><div class="prob-fill" style="width:${Math.min(100, Math.round(b.prob * 100 * 3))}%;"></div></div>
+                <div style="margin-top:8px;">
+                  ${b.picks.map((p) => `
+                    <div class="pack-line">
+                      <span><b>${Math.round(p.prob * 100)}%</b> ${p.match} (${p.pick})</span>
+                      <b>@${p.odds.toFixed(2)}</b>
+                    </div>
+                  `).join("")}
+                </div>
+              </div>
+              <div>
+                <div style="font-size:0.8rem; color:var(--muted);">
+                  Retur: <b>${b.ret.toFixed(2)}</b>
+                  ${i === 0 ? (b.coversAll ? ` • <b class="ok">Scoate miza</b>` : ` • <b class="bad">Sub 100 (cere @${(100 / b.stake).toFixed(2)})</b>`) : ""}
+                </div>
+                <div class="btns" style="margin-top:8px;">
+                  <button class="btn primary xs" onclick="sendLadderTier(${i})">Trimite în Istoric</button>
+                </div>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      </div>
+    `;
+  }
+  $("genLadder100").addEventListener("click", buildLadder100);
+
+  window.sendLadderTier = (i) => {
+    const b = (window._ladder100 || [])[i];
+    if (!b) return;
+    const logs = getLogs();
+    logs.unshift({
+      id: "ld_" + Date.now(),
+      note: `${b.name} (${(b.prob * 100).toFixed(1)}%): ${b.picks.map((p) => p.match.split(" vs ")[0]).join(", ")}`,
+      stake: b.stake,
+      odds: +b.odds.toFixed(2),
+      status: "pending",
+      profit: 0,
+      ts: Date.now()
+    });
+    setLogs(logs);
+    document.querySelector('[data-tab="journalTab"]').click();
+  };
+
+  window.sendPackToJournal = (idx) => {
+    const pk = currentPacks[idx];
+    if (!pk) return;
+    const logs = getLogs();
+    logs.unshift({
+      id: "pk_" + Date.now(),
+      note: `Bilet #${pk.id} (${pk.picks.length}m • ${(pk.comboProb * 100).toFixed(1)}%): ${pk.picks.map((p) => p.match.split(" vs ")[0]).join(", ")}`,
+      stake: +pk.stake.toFixed(2),
+      odds: +pk.totalOdds.toFixed(2),
+      status: "pending",
+      profit: 0,
+      ts: Date.now()
+    });
+    setLogs(logs);
+    document.querySelector('[data-tab="journalTab"]').click();
+  };
+
+  // Journal + RTDB
+  const LOG_KEY = "betcalc_journal_v1", DB_KEY = "betcalc_rtdb_url";
+  if (localStorage.getItem(DB_KEY)) $("dbUrl").value = localStorage.getItem(DB_KEY);
+  const getLogs = () => JSON.parse(localStorage.getItem(LOG_KEY) || "[]");
+  const setLogs = (arr) => { localStorage.setItem(LOG_KEY, JSON.stringify(arr)); renderLogs(); };
+  const getDbBase = () => { const b = $("dbUrl").value.trim().replace(/\/+$/, ""); if (b) localStorage.setItem(DB_KEY, b); return b; };
+
+  window.setTicketStatus = (idx, status) => {
+    const logs = getLogs(), item = logs[idx]; if (!item) return;
+    item.status = status;
+    item.profit = status === "win" ? +(Number(item.stake) * (Number(item.odds) - 1)).toFixed(2) : status === "loss" ? +(-Number(item.stake)).toFixed(2) : 0;
+    setLogs(logs);
+  };
+  window.deleteTicket = (idx) => { const logs = getLogs(); logs.splice(idx, 1); setLogs(logs); };
+
+  function renderLogs() {
+    const logs = getLogs();
+    const wins = logs.filter((x) => x.status === "win").length, losses = logs.filter((x) => x.status === "loss").length;
+    const settled = wins + losses, winRate = settled ? ((wins / settled) * 100).toFixed(0) : "0";
+    const totalStake = logs.filter((x) => x.status === "win" || x.status === "loss").reduce((s, x) => s + (+x.stake || 0), 0);
+    const totalProfit = logs.reduce((s, x) => s + (+x.profit || 0), 0);
+    const roi = totalStake ? ((totalProfit / totalStake) * 100).toFixed(1) : "0.0";
+
+    $("hdrPnl").textContent = `P&L: ${totalProfit >= 0 ? "+" : ""}${totalProfit.toFixed(2)}`;
+    $("jKpis").innerHTML = `
+      <div class="kpi"><small>Bilete</small><div class="v">${logs.length}</div></div>
+      <div class="kpi"><small>W</small><div class="v ok">${wins}</div></div>
+      <div class="kpi"><small>L</small><div class="v bad">${losses}</div></div>
+      <div class="kpi"><small>Win Rate</small><div class="v">${winRate}%</div></div>
+      <div class="kpi"><small>Profit net</small><div class="v ${totalProfit >= 0 ? "ok" : "bad"}">${totalProfit.toFixed(2)}</div></div>
+      <div class="kpi"><small>ROI</small><div class="v ${+roi >= 0 ? "ok" : "bad"}">${roi}%</div></div>
+    `;
+
+    $("jCards").innerHTML = !logs.length
+      ? `<div class="glass-card"><div class="msg">Nu ai încă bilete în istoric.</div></div>`
+      : logs.map((x, idx) => {
+          const st = x.status || "pending";
+          const badge = st === "win" ? "W • VERDE" : st === "loss" ? "L • ROȘU" : "ÎN AȘTEPTARE";
+          return `
+            <div class="hist-card ${st}">
+              <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                <span class="status-badge ${st}">${badge}</span>
+                <span style="font-size:0.78rem; color:var(--muted);">${x.ts ? fmtDate(x.ts) : ""}</span>
+              </div>
+              <div style="font-weight:800; margin-top:6px;">${x.note || "Bilet"}</div>
+              <div style="font-size:0.82rem; color:var(--muted); margin-top:3px;">
+                Miză: <b>${Number(x.stake).toFixed(2)}</b> • Cotă: <b>${Number(x.odds).toFixed(2)}</b> • Profit: <b class="${Number(x.profit) >= 0 ? "ok" : "bad"}">${st === "pending" ? "—" : Number(x.profit).toFixed(2)}</b>
+              </div>
+              <div class="btns" style="margin-top:9px;">
+                <button class="btn green xs" onclick="setTicketStatus(${idx}, 'win')">W</button>
+                <button class="btn red xs" onclick="setTicketStatus(${idx}, 'loss')">L</button>
+                <button class="btn soft xs" onclick="setTicketStatus(${idx}, 'pending')">Reset</button>
+                <button class="btn soft xs" onclick="deleteTicket(${idx})">Șterge</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+  }
+
+  $("addLog").addEventListener("click", () => {
+    const note = $("jNote").value.trim() || "Bilet", stake = +$("jStake").value || 0, odds = +$("jOdds").value || 1, status = $("jRes").value;
+    const profit = status === "win" ? +(stake * (odds - 1)).toFixed(2) : status === "loss" ? -stake : 0;
+    const logs = getLogs(); logs.unshift({ id: "m_" + Date.now(), note, stake, odds, status, profit, ts: Date.now() }); setLogs(logs);
+  });
+  $("syncPush").addEventListener("click", async () => {
+    const b = getDbBase(); if (!b) return;
+    const r = await fetch(`${b}/betcalc/journal.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(getLogs()) });
+    $("jMsg").textContent = r.ok ? "Sincronizat în Cloud." : `Eroare (${r.status}).`;
+  });
+  $("syncPull").addEventListener("click", async () => {
+    const b = getDbBase(); if (!b) return;
+    const r = await fetch(`${b}/betcalc/journal.json`); const d = await r.json();
+    if (r.ok) { setLogs(Array.isArray(d) ? d : d ? Object.values(d) : []); $("jMsg").textContent = "Încărcat din Cloud."; }
+  });
+  $("clearLog").addEventListener("click", () => setLogs([]));
+  renderLogs();
+</script>
+</body>
+</html>
