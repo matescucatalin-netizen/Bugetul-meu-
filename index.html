@@ -1,0 +1,774 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>BetCalc Pro</title>
+  <style>
+    :root{
+      --bg:#f2f5f9; --glass:rgba(255,255,255,.84); --line:rgba(15,23,42,.10);
+      --ink:#0f172a; --muted:#64748b; --ok:#059669; --warn:#d97706; --bad:#dc2626; --acc:#0284c7;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+      color:var(--ink);
+      background:radial-gradient(circle at 15% 0%,#e0f2fe,transparent 45%),
+                 radial-gradient(circle at 85% 15%,#dcfce7,transparent 40%), var(--bg);
+      padding:14px;
+    }
+    .app{max-width:800px;margin:0 auto}
+    header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+    h1{margin:0;font-size:20px;letter-spacing:-.02em}
+    .tabs{display:flex;gap:6px;flex-wrap:wrap}
+    button{
+      border:1px solid var(--line); background:var(--glass); color:var(--ink);
+      padding:8px 12px; border-radius:12px; font-weight:600; font-size:13px; cursor:pointer;
+      backdrop-filter:blur(12px);
+    }
+    button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+    button.ok{background:var(--ok);color:#fff;border-color:var(--ok)}
+    button.warn{background:var(--warn);color:#fff;border-color:var(--warn)}
+    button.bad{background:var(--bad);color:#fff;border-color:var(--bad)}
+    .card{
+      background:var(--glass); border:1px solid var(--line); border-radius:18px;
+      padding:14px; margin-bottom:12px; backdrop-filter:blur(14px);
+    }
+    .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+    input,select{
+      border:1px solid var(--line); background:#fff; color:var(--ink);
+      padding:9px 11px; border-radius:11px; font-size:14px;
+    }
+    .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+    .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
+    .kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .kpi small{color:var(--muted);display:block;font-size:12px}
+    .kpi .v{font-size:17px;font-weight:800;margin-top:2px}
+    .match-item{
+      display:flex;justify-content:space-between;align-items:center;gap:10px;
+      padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:#fff;margin-top:8px;
+    }
+    .odds{font-size:13px;color:var(--muted);text-align:right;font-weight:700}
+    .muted{color:var(--muted);font-size:12px}
+    .ok-txt{color:var(--ok);font-weight:700}
+    .bad-txt{color:var(--bad);font-weight:700}
+    .leg{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px dashed var(--line);font-size:13px}
+    .section-head{
+      display:flex;justify-content:space-between;align-items:center;
+      margin:14px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--line);
+      font-size:14px;font-weight:800;
+    }
+    .ring{
+      --p:50; --c:var(--acc);
+      width:48px;height:48px;border-radius:50%;
+      display:grid;place-items:center;flex:0 0 48px;
+      background:conic-gradient(var(--c) calc(var(--p) * 1%), rgba(15,23,42,.10) 0);
+      position:relative;
+    }
+    .ring.sm{width:38px;height:38px;flex:0 0 38px}
+    .ring::after{
+      content:"";position:absolute;inset:5px;border-radius:50%;background:#fff;
+    }
+    .ring.sm::after{inset:4px}
+    .ring span{position:relative;z-index:1;font-size:11px;font-weight:800;color:var(--ink)}
+    .ring.hi{--c:var(--ok)}
+    .ring.mid{--c:var(--warn)}
+    .ring.lo{--c:var(--bad)}
+
+    .badge-wl{
+      display:inline-grid;place-items:center;width:24px;height:24px;
+      border-radius:999px;font-size:11px;font-weight:800;border:1px solid transparent;
+    }
+    .badge-wl.win{background:#d1fae5;color:#065f46;border-color:#34d399}
+    .badge-wl.draw{background:#fef3c7;color:#92400e;border-color:#fbbf24}
+    .badge-wl.loss{background:#fee2e2;color:#991b1b;border-color:#f87171}
+    .badge-wl.pending{background:#e2e8f0;color:#475569}
+    .pill{font-size:11px;padding:2px 8px;border-radius:999px;background:#e2e8f0;font-weight:700}
+    .hide{display:none}
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>BetCalc Pro</h1>
+    <div class="tabs" id="mainTabs">
+      <button class="on" data-tab="manual">Selecție manuală</button>
+      <button data-tab="auto">Generator auto</button>
+      <button data-tab="history">Istoric</button>
+      <button data-tab="methods">Metode</button>
+    </div>
+  </header>
+
+  <!-- TAB 1: SELECȚIE MANUALĂ -->
+  <section id="tab-manual">
+    <div class="card">
+      <div class="grid2">
+        <input id="mDate" type="date" title="Data biletului" />
+        <input id="mMatch" placeholder="Meci (ex. Arsenal vs Chelsea)" />
+        <select id="mPick">
+          <option value="1">Victorie gazde (1)</option>
+          <option value="2">Victorie oaspeți (2)</option>
+          <option value="1X">Dublă 1X</option>
+          <option value="X2">Dublă X2</option>
+          <option value="12">Fără egal (12)</option>
+          <option value="GG">GG (Ambele marchează)</option>
+          <option value="2.5+">Peste 2.5 goluri</option>
+        </select>
+        <input id="mOdds" type="number" step="0.01" min="1.01" placeholder="Cotă @ (ex. 1.65)" />
+        <input id="mProb" type="number" step="1" min="1" max="99" placeholder="Șansă % (ex. 62)" />
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button id="addLegBtn" class="ok">+ Adaugă pe bilet</button>
+        <div class="row">
+          <span class="muted">Scara 100:</span>
+          <button class="stakeBtn" data-s="50">50</button>
+          <button class="stakeBtn" data-s="30">30</button>
+          <button class="stakeBtn" data-s="15">15</button>
+          <button class="stakeBtn" data-s="5">5</button>
+          <input id="mStake" type="number" value="50" min="1" style="width:74px" />
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <div class="row" style="gap:10px">
+          <div id="draftRing"></div>
+          <div>
+            <b>Biletul tău curent (<span id="draftCount">0</span> meciuri)</b><br>
+            <span class="muted">Data: <b id="draftDateTxt">—</b> · Cotă: <b id="draftOdds">1.00</b> · Miză: <b id="draftStakeTxt">50 lei</b></span>
+          </div>
+        </div>
+        <div class="row">
+          <button id="saveManualBtn" class="ok">Salvează</button>
+          <button id="clearDraftBtn">Golește</button>
+        </div>
+      </div>
+      <div id="draftLegs" style="margin-top:8px"></div>
+    </div>
+  </section>
+
+  <!-- TAB 2: GENERATOR AUTO CU CALENDAR -->
+  <section id="tab-auto" class="hide">
+    <div class="card">
+      <div class="row">
+        <b>Meciuri din repo (robot-bilete)</b>
+        <button id="pullRepoBtn">Sincronizează repo</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <div class="row" style="gap:6px">
+          <input id="repoDate" type="date" />
+          <button id="btnToday" type="button">Azi</button>
+          <button id="btnYesterday" type="button">Ieri</button>
+        </div>
+        <div class="tabs" id="availDates"></div>
+      </div>
+      <div id="syncMsg" class="muted" style="margin-top:8px"></div>
+      <div id="poolList"></div>
+      <div class="row" style="margin-top:12px">
+        <button id="buildAutoBtn" class="ok">Generează bilete după nr. de meciuri</button>
+        <span class="muted" id="autoPlanInfo"></span>
+      </div>
+    </div>
+    <div id="autoPreview"></div>
+  </section>
+
+  <!-- TAB 3: ISTORIC PE SECȚIUNI (AUTO vs MANUAL) -->
+  <section id="tab-history" class="hide">
+    <div class="card">
+      <div class="row">
+        <div class="tabs" id="histTabs">
+          <button class="on" data-f="all">Toate</button>
+          <button data-f="auto">Bilete auto (aplicație)</button>
+          <button data-f="manual">Bilete alese manual</button>
+        </div>
+        <button id="importTicketsBtn">Importă bilete.json</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <div class="row" style="gap:6px">
+          <input id="histDate" type="date" />
+          <button id="histAllDatesBtn" type="button" class="on">Toate zilele</button>
+          <button id="histTodayBtn" type="button">Azi</button>
+        </div>
+        <span class="muted" id="histDateInfo"></span>
+      </div>
+      <div id="histKpis" style="margin-top:10px"></div>
+    </div>
+    <div id="histCards"></div>
+  </section>
+
+  <!-- TAB 4: METODE DE PARIERE -->
+  <section id="tab-methods" class="hide">
+    <div class="card">
+      <div class="row">
+        <b>Buget &amp; simulare rapidă</b>
+        <div class="row">
+          <label class="muted">Data: <input id="metDate" type="date" /></label>
+          <label class="muted">Buget: <input id="mBank" type="number" value="100" min="10" step="10" style="width:82px" /></label>
+          <label class="muted">Cotă @: <input id="mAvgOdds" type="number" value="1.85" min="1.05" step="0.05" style="width:76px" /></label>
+          <label class="muted">Șansă %: <input id="mAvgProb" type="number" value="58" min="1" max="99" style="width:68px" /></label>
+        </div>
+      </div>
+      <div id="methodsGrid" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card">
+      <b>Calculator Kelly fracțional (0.25x)</b>
+      <div class="muted" style="margin-top:4px">Verifică dacă o cotă are valoare față de procentul tău.</div>
+      <div id="kellyBox" style="margin-top:8px"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+const REPO_BASE = "https://raw.githubusercontent.com/matescucatalin-netizen/robot-bilete/main";
+const STORAGE_KEY = "betcalc_pro_tickets_v2";
+const $ = id => document.getElementById(id);
+
+let draft = [];
+let allPoolRows = [];
+let repoPool = [];
+let selectedDate = "";
+let histFilter = "all";
+let histDateFilter = "";
+
+const loadTickets = () => {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); }
+  catch { return []; }
+};
+const saveTickets = arr => localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
+
+function probRing(prob01, small = false) {
+  const pct = Math.max(0, Math.min(100, Math.round((+prob01 || 0) * 100)));
+  const tone = pct >= 65 ? "hi" : pct >= 50 ? "mid" : "lo";
+  return `<div class="ring ${tone} ${small ? "sm" : ""}" style="--p:${pct}"><span>${pct}%</span></div>`;
+}
+
+function statusBadge(st) {
+  const s = (st || "pending").toLowerCase();
+  if (s === "win" || s === "w") return `<span class="badge-wl win">W</span>`;
+  if (s === "draw" || s === "d" || s === "void") return `<span class="badge-wl draw">D</span>`;
+  if (s === "loss" || s === "l") return `<span class="badge-wl loss">L</span>`;
+  return `<span class="badge-wl pending">•</span>`;
+}
+
+function isoOffsetDays(days) {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function parseCsv(text) {
+  const rows = [];
+  let row = [], val = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i], n = text[i + 1];
+    if (c === '"' && q && n === '"') { val += '"'; i++; continue; }
+    if (c === '"') { q = !q; continue; }
+    if (c === "," && !q) { row.push(val); val = ""; continue; }
+    if ((c === "\n" || c === "\r") && !q) {
+      if (c === "\r" && n === "\n") i++;
+      row.push(val); val = "";
+      if (row.some(x => x.trim() !== "")) rows.push(row);
+      row = []; continue;
+    }
+    val += c;
+  }
+  if (val.length || row.length) { row.push(val); if (row.some(x => x.trim() !== "")) rows.push(row); }
+  return rows;
+}
+
+// Navigare tab-uri
+document.querySelectorAll("#mainTabs button").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll("#mainTabs button").forEach(b => b.classList.remove("on"));
+    btn.classList.add("on");
+    ["manual", "auto", "history", "methods"].forEach(t => $("tab-" + t).classList.toggle("hide", t !== btn.dataset.tab));
+    if (btn.dataset.tab === "history") renderHistory();
+    if (btn.dataset.tab === "methods") renderMethods();
+  };
+});
+
+// Selecție manuală
+document.querySelectorAll(".stakeBtn").forEach(b => {
+  b.onclick = () => { $("mStake").value = b.dataset.s; $("draftStakeTxt").textContent = b.dataset.s + " lei"; };
+});
+$("mStake").addEventListener("input", () => {
+  $("draftStakeTxt").textContent = ($("mStake").value || 0) + " lei";
+});
+$("mDate").addEventListener("change", () => {
+  $("draftDateTxt").textContent = $("mDate").value || "—";
+});
+
+$("addLegBtn").onclick = () => {
+  const match = $("mMatch").value.trim();
+  const pick = $("mPick").value;
+  const odds = parseFloat($("mOdds").value) || 1.0;
+  const prob = Math.min(0.99, Math.max(0.01, (parseFloat($("mProb").value) || 55) / 100));
+  if (!match) return;
+  draft.push({ id: "m_" + Date.now() + "_" + draft.length, match, pick, odds, prob, status: "pending" });
+  $("mMatch").value = ""; $("mOdds").value = ""; $("mProb").value = "";
+  renderDraft();
+};
+
+function renderDraft() {
+  $("draftCount").textContent = draft.length;
+  $("draftDateTxt").textContent = $("mDate").value || isoOffsetDays(0);
+  const odds = draft.reduce((p, l) => p * (l.odds > 1 ? l.odds : 1), 1);
+  const prob = draft.length ? draft.reduce((p, l) => p * l.prob, 1) : 0;
+  $("draftOdds").textContent = odds.toFixed(2);
+  $("draftStakeTxt").textContent = ($("mStake").value || 50) + " lei";
+  $("draftRing").innerHTML = draft.length ? probRing(prob) : probRing(0);
+  $("draftLegs").innerHTML = draft.map((l, i) => `
+    <div class="leg">
+      <div class="row" style="gap:8px">
+        ${probRing(l.prob, true)}
+        <div><b>${l.match}</b> · ${l.pick} <span class="muted">@${l.odds.toFixed(2)}</span></div>
+      </div>
+      <button onclick="removeDraft(${i})">×</button>
+    </div>
+  `).join("") || '<div class="muted">Adaugă meciuri pe bilet.</div>';
+}
+window.removeDraft = i => { draft.splice(i, 1); renderDraft(); };
+$("clearDraftBtn").onclick = () => { draft = []; renderDraft(); };
+
+$("saveManualBtn").onclick = () => {
+  if (!draft.length) return;
+  const chosenDate = $("mDate").value || isoOffsetDays(0);
+  const stake = Math.max(1, parseFloat($("mStake").value) || 100);
+  const odds = +draft.reduce((p, l) => p * (l.odds > 1 ? l.odds : 1), 1).toFixed(2);
+  const tickets = loadTickets();
+  tickets.unshift({
+    id: "man_" + Date.now(),
+    date: chosenDate,
+    kind: "Manual",
+    fromRobot: false,
+    stake,
+    odds,
+    status: "pending",
+    profit: 0,
+    legs: draft.map(x => ({ ...x }))
+  });
+  saveTickets(tickets);
+  draft = [];
+  renderDraft();
+  alert(`Biletul manual a fost salvat pe data ${chosenDate}.`);
+};
+
+// Calendar + fallback jurnal.csv -> bilete.json
+function applyDateFilter(dateStr) {
+  selectedDate = dateStr || "";
+  if ($("repoDate")) $("repoDate").value = selectedDate;
+
+  const dates = Array.from(new Set(allPoolRows.map(x => x.date).filter(Boolean))).sort().reverse();
+  $("availDates").innerHTML = dates.slice(0, 7).map(d =>
+    `<button type="button" class="${d === selectedDate ? "on" : ""}" onclick="selectRepoDate('${d}')">${d.slice(5)}</button>`
+  ).join("");
+
+  const dayRows = selectedDate ? allPoolRows.filter(x => x.date === selectedDate) : allPoolRows;
+  const byMatch = new Map();
+  for (const item of dayRows) {
+    const prev = byMatch.get(item.match);
+    if (!prev || item.prob > prev.prob) byMatch.set(item.match, item);
+  }
+  repoPool = Array.from(byMatch.values()).sort((a, b) => b.prob - a.prob);
+  $("syncMsg").textContent = selectedDate
+    ? `Data ${selectedDate}: ${repoPool.length} meciuri (${dates.length} zile în istoric).`
+    : `${repoPool.length} meciuri.`;
+  renderPool();
+}
+window.selectRepoDate = d => applyDateFilter(d);
+
+async function pullRepoPool() {
+  $("syncMsg").textContent = "Se încarcă datele din repo...";
+  const rows = [];
+
+  try {
+    const res = await fetch(`${REPO_BASE}/jurnal.csv?t=${Date.now()}`, { cache: "no-store" });
+    if (res.ok) {
+      const parsed = parseCsv(await res.text());
+      const dataRows = parsed[0] && parsed[0][0] === "date" ? parsed.slice(1) : parsed;
+      for (const r of dataRows) {
+        if (!r[2]) continue;
+        rows.push({
+          id: `${r[0]}_${r[2]}`,
+          date: r[0] || "",
+          hour: r[1] || "",
+          match: r[2] || "",
+          pick: r[3] || "",
+          odds: parseFloat(r[4]) || 1.0,
+          book: r[5] || "",
+          prob: parseFloat(r[6]) || 0.5,
+          edge: parseFloat(r[7]) || 0,
+          status: "pending"
+        });
+      }
+    }
+  } catch (_) {}
+
+  if (!rows.length) {
+    const resB = await fetch(`${REPO_BASE}/bilete.json?t=${Date.now()}`, { cache: "no-store" });
+    if (!resB.ok) throw new Error("HTTP " + resB.status + " (lipsesc jurnal.csv și bilete.json în repo-ul robot-bilete)");
+    const tickets = await resB.json();
+    for (const t of (Array.isArray(tickets) ? tickets : [])) {
+      for (const l of (t.legs || [])) {
+        rows.push({
+          id: `${t.date || ""}_${l.match || ""}`,
+          date: t.date || "",
+          hour: l.hour || "",
+          match: l.match || "",
+          pick: l.pick || l.name || "",
+          odds: parseFloat(l.odds) || 1.0,
+          book: l.book || "",
+          prob: parseFloat(l.prob) || 0.5,
+          edge: parseFloat(l.edge) || 0,
+          status: l.status || "pending"
+        });
+      }
+    }
+  }
+
+  allPoolRows = rows;
+  const latest = rows.reduce((m, r) => (r.date > m ? r.date : m), "");
+  applyDateFilter(selectedDate || latest || isoOffsetDays(0));
+}
+
+function planTicketCount(nMatches) {
+  if (nMatches < 2) return 0;
+  if (nMatches <= 3) return 2;
+  if (nMatches <= 6) return 3;
+  return 5;
+}
+
+function renderPool() {
+  const count = planTicketCount(repoPool.length);
+  $("autoPlanInfo").textContent = count
+    ? `Din ${repoPool.length} meciuri → ${count} bilete auto.`
+    : "Prea puține meciuri pentru bilete combinate.";
+  $("poolList").innerHTML = repoPool.map(m => `
+    <div class="match-item">
+      <div class="row" style="gap:10px">
+        ${probRing(m.prob)}
+        <div>
+          <b>${m.match}</b> <span class="muted">${m.hour}</span><br>
+          <span class="muted">${m.pick}${m.book ? " · " + m.book : ""}</span>
+        </div>
+      </div>
+      <div class="odds">${m.odds > 1.01 ? "@" + m.odds.toFixed(2) : "model"}</div>
+    </div>
+  `).join("") || '<div class="muted" style="margin-top:8px">Niciun meci în data selectată.</div>';
+}
+
+$("pullRepoBtn").onclick = () => pullRepoPool().catch(e => { $("syncMsg").textContent = "Eroare: " + e.message; });
+$("repoDate").addEventListener("change", e => applyDateFilter(e.target.value));
+$("btnToday").onclick = () => applyDateFilter(isoOffsetDays(0));
+$("btnYesterday").onclick = () => applyDateFilter(isoOffsetDays(-1));
+
+$("buildAutoBtn").onclick = () => {
+  const nTickets = planTicketCount(repoPool.length);
+  if (!nTickets) return;
+  const targetDate = $("repoDate").value || repoPool[0].date || isoOffsetDays(0);
+  const used = new Set();
+  const built = [];
+  for (let i = 1; i <= nTickets; i++) {
+    let avail = repoPool.filter(m => !used.has(m.id));
+    if (avail.length < 2) avail = repoPool;
+    const picks = avail.slice(0, 2);
+    picks.forEach(p => used.add(p.id));
+    const odds = +picks.reduce((p, x) => p * (x.odds > 1.01 ? x.odds : 1), 1).toFixed(2);
+    built.push({
+      id: `rb_ui_${targetDate}_${i}`,
+      date: targetDate,
+      kind: `Auto #${i}`,
+      fromRobot: true,
+      stake: 100,
+      odds,
+      status: "pending",
+      profit: 0,
+      legs: picks.map(x => ({ ...x, date: targetDate }))
+    });
+  }
+
+  $("autoPreview").innerHTML = built.map(t => `
+    <div class="card">
+      <div class="row">
+        <b>${t.kind} · ${t.date}</b>
+        <span class="pill">${t.odds > 1 ? "@" + t.odds.toFixed(2) : "model"}</span>
+      </div>
+      ${t.legs.map(l => `
+        <div class="leg">
+          <div class="row" style="gap:8px">
+            ${probRing(l.prob, true)}
+            <span>${l.match} · <b>${l.pick}</b></span>
+          </div>
+          <span class="odds">${l.odds > 1.01 ? "@" + l.odds.toFixed(2) : ""}</span>
+        </div>
+      `).join("")}
+    </div>
+  `).join("") + `<button id="saveBuiltAuto" class="ok">Salvează cele ${built.length} bilete în Istoric</button>`;
+
+  $("saveBuiltAuto").onclick = () => {
+    const existing = loadTickets();
+    const map = new Map(existing.map(x => [x.id, x]));
+    built.forEach(t => map.set(t.id, t));
+    saveTickets(Array.from(map.values()));
+    alert(`Biletele auto au fost salvate pe ${targetDate}.`);
+  };
+};
+
+// Import bilete.json din repo
+async function importRobotTickets() {
+  const res = await fetch(`${REPO_BASE}/bilete.json?t=${Date.now()}`, { cache: "no-store" });
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  const remote = await res.json();
+  const existing = loadTickets();
+  const map = new Map(existing.map(x => [x.id, x]));
+  (Array.isArray(remote) ? remote : []).forEach((t, idx) => {
+    const id = `rb_${t.date || ""}_${t.kind || idx}`;
+    const stake = 100;
+    const odds = +(t.odds || 1);
+    const status = t.status || "pending";
+    const profit = status === "win" ? +(stake * (odds - 1)).toFixed(2) : status === "loss" ? -stake : 0;
+    map.set(id, { ...t, id, fromRobot: true, stake, profit });
+  });
+  saveTickets(Array.from(map.values()));
+  renderHistory();
+}
+
+$("importTicketsBtn").onclick = () => importRobotTickets().catch(e => alert("Eroare import: " + e.message));
+
+document.querySelectorAll("#histTabs button").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll("#histTabs button").forEach(b => b.classList.remove("on"));
+    btn.classList.add("on");
+    histFilter = btn.dataset.f;
+    renderHistory();
+  };
+});
+
+$("histDate").addEventListener("change", e => {
+  histDateFilter = e.target.value || "";
+  $("histAllDatesBtn").classList.toggle("on", !histDateFilter);
+  renderHistory();
+});
+$("histAllDatesBtn").onclick = () => {
+  histDateFilter = "";
+  $("histDate").value = "";
+  $("histAllDatesBtn").classList.add("on");
+  renderHistory();
+};
+$("histTodayBtn").onclick = () => {
+  histDateFilter = isoOffsetDays(0);
+  $("histDate").value = histDateFilter;
+  $("histAllDatesBtn").classList.remove("on");
+  renderHistory();
+};
+
+function recalcTicket(t) {
+  const legs = t.legs || [];
+  const st = legs.map(l => (l.status || "pending").toLowerCase());
+  const stake = t.stake || 100;
+
+  if (st.includes("loss")) {
+    t.status = "loss";
+    t.profit = -stake;
+    return;
+  }
+  if (!legs.length || st.includes("pending")) {
+    t.status = "pending";
+    t.profit = 0;
+    return;
+  }
+
+  let effOdds = 1;
+  let anyWin = false;
+  legs.forEach(l => {
+    const ls = (l.status || "pending").toLowerCase();
+    const o = +l.odds > 1 ? +l.odds : 1;
+    if (ls === "win") { effOdds *= o; anyWin = true; }
+  });
+
+  if (anyWin) {
+    t.status = "win";
+    t.profit = +(stake * (effOdds - 1)).toFixed(2);
+  } else {
+    t.status = "draw";
+    t.profit = 0;
+  }
+}
+
+window.setLegStatus = (tid, li, status) => {
+  const tickets = loadTickets();
+  const t = tickets.find(x => x.id === tid);
+  if (!t || !t.legs || !t.legs[li]) return;
+  t.legs[li].status = status;
+  recalcTicket(t);
+  saveTickets(tickets);
+  renderHistory();
+};
+
+window.setTicketDate = (tid, newDate) => {
+  if (!newDate) return;
+  const tickets = loadTickets();
+  const t = tickets.find(x => x.id === tid);
+  if (!t) return;
+  t.date = newDate;
+  saveTickets(tickets);
+  renderHistory();
+};
+
+function renderTicketCards(list) {
+  if (!list.length) return '<div class="card muted">Niciun bilet în această secțiune.</div>';
+  return list.map(t => `
+    <div class="card">
+      <div class="row">
+        <div class="row" style="gap:8px">
+          ${statusBadge(t.status)}
+          <b>${t.kind || "Bilet"}</b>
+          <input type="date" value="${t.date || ""}" onchange="setTicketDate('${t.id}', this.value)" style="padding:4px 8px;font-size:12px" />
+        </div>
+        <div class="${(t.profit||0) >= 0 ? "ok-txt" : "bad-txt"}">${(t.profit||0) >= 0 ? "+" : ""}${(t.profit||0).toFixed(0)} lei</div>
+      </div>
+      ${(t.legs || []).map((l, idx) => `
+        <div class="leg">
+          <div class="row" style="gap:8px">
+            ${probRing(l.prob || 0.5, true)}
+            <div>${l.match} · <b>${l.pick || l.name}</b></div>
+          </div>
+          <div class="row" style="gap:4px">
+            ${statusBadge(l.status)}
+            <button onclick="setLegStatus('${t.id}',${idx},'win')">W</button>
+            <button onclick="setLegStatus('${t.id}',${idx},'draw')">D</button>
+            <button onclick="setLegStatus('${t.id}',${idx},'loss')">L</button>
+          </div>
+        </div>
+      `).join("")}
+    </div>
+  `).join("");
+}
+
+function renderHistory() {
+  const raw = loadTickets();
+  const all = histDateFilter ? raw.filter(t => t.date === histDateFilter) : raw;
+  $("histDateInfo").textContent = histDateFilter
+    ? `Filtru dată: ${histDateFilter} (${all.length} bilete)`
+    : `Toate zilele (${raw.length} bilete)`;
+
+  const auto = all.filter(t => !!t.fromRobot || String(t.id).startsWith("rb_"));
+  const manual = all.filter(t => !auto.includes(t));
+
+  const score = arr => {
+    const done = arr.filter(t => t.status !== "pending");
+    const won = done.filter(t => t.status === "win").length;
+    const draw = done.filter(t => t.status === "draw").length;
+    const lost = done.filter(t => t.status === "loss").length;
+    const rate = done.length ? won / done.length : 0;
+    return { won, draw, lost, done: done.length, total: arr.length, rate };
+  };
+  const sa = score(auto), sm = score(manual);
+
+  $("histKpis").innerHTML = `
+    <div class="kpis">
+      <div class="kpi">
+        <div>
+          <small>Bilete auto (aplicație)</small>
+          <div class="v">${sa.won}W · ${sa.draw}D · ${sa.lost}L</div>
+        </div>
+        ${probRing(sa.rate, true)}
+      </div>
+      <div class="kpi">
+        <div>
+          <small>Bilete alese manual</small>
+          <div class="v">${sm.won}W · ${sm.draw}D · ${sm.lost}L</div>
+        </div>
+        ${probRing(sm.rate, true)}
+      </div>
+    </div>`;
+
+  if (histFilter === "auto") {
+    $("histCards").innerHTML = `<div class="section-head"><span>Bilete auto gândite de aplicație</span><span class="muted">${auto.length}</span></div>` + renderTicketCards(auto);
+  } else if (histFilter === "manual") {
+    $("histCards").innerHTML = `<div class="section-head"><span>Bilete alese de mine manual</span><span class="muted">${manual.length}</span></div>` + renderTicketCards(manual);
+  } else {
+    $("histCards").innerHTML =
+      `<div class="section-head"><span>Bilete auto gândite de aplicație</span><span class="muted">${auto.length}</span></div>` +
+      renderTicketCards(auto) +
+      `<div class="section-head"><span>Bilete alese de mine manual</span><span class="muted">${manual.length}</span></div>` +
+      renderTicketCards(manual);
+  }
+}
+
+// Metode de pariere
+const METHODS = [
+  { name: "Scara 100 (50 / 30 / 15 / 5)", weights: [0.50, 0.30, 0.15, 0.05], desc: "Nucleu pe biletul principal, 30 pe al doilea, restul pentru acoperire/shot." },
+  { name: "Conservator (60 / 25 / 15 / 0)", weights: [0.60, 0.25, 0.15, 0], desc: "Fără bilet de risc; concentrezi banii pe cele mai curate 2-3 variante." },
+  { name: "Egal / Test (25 / 25 / 25 / 25)", weights: [0.25, 0.25, 0.25, 0.25], desc: "Bun în primele 2-3 săptămâni ca să compari onest ce tip de bilet produce." },
+  { name: "Piramidă inversă (15 / 20 / 30 / 35)", weights: [0.15, 0.20, 0.30, 0.35], desc: "Crește miza pe treptele superioare; evită dacă ai tendința să forțezi." }
+];
+
+function renderMethods() {
+  const bank = Math.max(1, parseFloat($("mBank").value) || 100);
+  const odds = Math.max(1.01, parseFloat($("mAvgOdds").value) || 1.85);
+  const prob = Math.min(0.99, Math.max(0.01, (parseFloat($("mAvgProb").value) || 55) / 100));
+  const beRate = (1 / odds) * 100;
+
+  $("methodsGrid").innerHTML = METHODS.map((m, idx) => {
+    const stakes = m.weights.map(w => Math.round(bank * w));
+    const evPerBank = bank * (prob * odds - 1);
+    return `
+      <div class="match-item" style="flex-direction:column;align-items:stretch">
+        <div class="row">
+          <div class="row" style="gap:8px">
+            ${probRing(prob, true)}
+            <b>${m.name}</b>
+          </div>
+          <span class="pill">Break-even: ${beRate.toFixed(1)}%</span>
+        </div>
+        <div class="muted" style="margin-top:4px">${m.desc}</div>
+        <div class="row" style="margin-top:8px">
+          <div>Mize: <b>${stakes.join(" / ")} lei</b></div>
+          <button class="applyScaleBtn" data-idx="${idx}">Folosește ${stakes[0]} lei</button>
+        </div>
+        <div class="muted" style="margin-top:4px">
+          La @${odds.toFixed(2)}: EV teoretic <b>${evPerBank >= 0 ? "+" : ""}${evPerBank.toFixed(1)} lei</b> pe buget.
+        </div>
+      </div>`;
+  }).join("");
+
+  document.querySelectorAll(".applyScaleBtn").forEach(btn => {
+    btn.onclick = () => {
+      const s = Math.round(bank * METHODS[+btn.dataset.idx].weights[0]);
+      $("mStake").value = s;
+      $("draftStakeTxt").textContent = s + " lei";
+      document.querySelector('#mainTabs button[data-tab="manual"]').click();
+    };
+  });
+
+  const b = odds - 1;
+  const rawKelly = (prob * odds - 1) / b;
+  const fracKelly = Math.max(0, rawKelly * 0.25);
+  const recStake = (bank * fracKelly).toFixed(1);
+  const fairOdds = (1 / prob).toFixed(2);
+
+  $("kellyBox").innerHTML = rawKelly > 0
+    ? `<div class="ok-txt">Are valoare (EV +${((prob*odds - 1)*100).toFixed(1)}%) · Cotă corectă min. @${fairOdds}</div>
+       <div style="margin-top:4px">Miză sugerată (0.25 Kelly): <b>${recStake} lei</b> (${(fracKelly*100).toFixed(1)}% din buget).</div>`
+    : `<div class="bad-txt">Fără valoare la cota actuală · Cotă corectă min. @${fairOdds}</div>
+       <div class="muted" style="margin-top:4px">Recomandare: <b>0 lei</b> (sau redu miza la treapta minimă).</div>`;
+}
+
+["mBank", "mAvgOdds", "mAvgProb"].forEach(id => $(id).addEventListener("input", renderMethods));
+
+const todayLocal = isoOffsetDays(0);
+$("mDate").value = todayLocal;
+$("repoDate").value = todayLocal;
+$("metDate").value = todayLocal;
+renderDraft();
+renderMethods();
+pullRepoPool().catch(() => {});
+</script>
+</body>
+</html>
