@@ -1,0 +1,845 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>BetCalc Pro</title>
+  <style>
+    :root{
+      --bg:#eef3f8; --glass:rgba(255,255,255,.88); --line:rgba(15,23,42,.10);
+      --ink:#0f172a; --muted:#64748b; --ok:#059669; --warn:#d97706; --bad:#dc2626; --acc:#0284c7;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+      color:var(--ink);
+      background:
+        radial-gradient(circle at 12% 0%,rgba(2,132,199,.16),transparent 42%),
+        radial-gradient(circle at 88% 12%,rgba(5,150,105,.14),transparent 40%),
+        var(--bg);
+      padding:14px;
+    }
+    .app{max-width:920px;margin:0 auto}
+    header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+    .brand{display:flex;align-items:center;gap:10px}
+    .logo{
+      width:36px;height:36px;border-radius:12px;display:grid;place-items:center;
+      background:linear-gradient(135deg,#0f172a,#0284c7);color:#fff;font-weight:900;font-size:14px;
+    }
+    h1{margin:0;font-size:20px;letter-spacing:-.02em}
+    .sub{font-size:12px;color:var(--muted)}
+    .tabs{display:flex;gap:6px;flex-wrap:wrap}
+    button{
+      border:1px solid var(--line); background:var(--glass); color:var(--ink);
+      padding:8px 12px; border-radius:12px; font-weight:600; font-size:13px; cursor:pointer;
+      backdrop-filter:blur(12px); transition:transform .08s ease, background .15s ease;
+    }
+    button:active{transform:scale(.98)}
+    button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+    button.ok{background:var(--ok);color:#fff;border-color:var(--ok)}
+    button.ghost{background:transparent}
+    .card{
+      background:var(--glass); border:1px solid var(--line); border-radius:18px;
+      padding:14px; margin-bottom:12px; backdrop-filter:blur(14px);
+      box-shadow:0 8px 24px rgba(15,23,42,.04);
+    }
+    .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+    input,select{
+      border:1px solid var(--line); background:#fff; color:var(--ink);
+      padding:8px 10px; border-radius:11px; font-size:13px;
+    }
+    .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px}
+    .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-bottom:10px}
+    .kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .kpi small{color:var(--muted);display:block;font-size:12px}
+    .kpi .v{font-size:17px;font-weight:800;margin-top:2px}
+    .book-row{
+      background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;margin-top:8px;
+    }
+    .book-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+    .league-tag{font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:#e0f2fe;color:#0369a1}
+    .odds-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:6px}
+    .odd-btn{
+      display:flex;flex-direction:column;align-items:center;justify-content:center;
+      padding:7px 6px;border-radius:11px;background:#f8fafc;border:1px solid var(--line);
+    }
+    .odd-btn small{font-size:10px;color:var(--muted);font-weight:700}
+    .odd-btn b{font-size:13px;color:var(--ink);margin-top:1px}
+    .odd-btn.picked{background:#0f172a;border-color:#0f172a}
+    .odd-btn.picked small,.odd-btn.picked b{color:#fff}
+    .match-item{
+      display:flex;justify-content:space-between;align-items:center;gap:10px;
+      padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:#fff;margin-top:8px;
+    }
+    .odds{font-size:13px;color:var(--muted);text-align:right;font-weight:700}
+    .muted{color:var(--muted);font-size:12px}
+    .ok-txt{color:var(--ok);font-weight:700}
+    .bad-txt{color:var(--bad);font-weight:700}
+    .leg{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px dashed var(--line);font-size:13px}
+    .section-head{
+      display:flex;justify-content:space-between;align-items:center;
+      margin:14px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--line);
+      font-size:14px;font-weight:800;
+    }
+    .ring{
+      --p:50; --c:var(--acc);
+      width:46px;height:46px;border-radius:50%;
+      display:grid;place-items:center;flex:0 0 46px;
+      background:conic-gradient(var(--c) calc(var(--p) * 1%), rgba(15,23,42,.10) 0);
+      position:relative;
+    }
+    .ring.sm{width:38px;height:38px;flex:0 0 38px}
+    .ring::after{content:"";position:absolute;inset:5px;border-radius:50%;background:#fff}
+    .ring.sm::after{inset:4px}
+    .ring span{position:relative;z-index:1;font-size:11px;font-weight:800;color:var(--ink)}
+    .ring.hi{--c:var(--ok)}
+    .ring.mid{--c:var(--warn)}
+    .ring.lo{--c:var(--bad)}
+    .badge-wl{
+      display:inline-grid;place-items:center;width:24px;height:24px;
+      border-radius:999px;font-size:11px;font-weight:800;border:1px solid transparent;
+    }
+    .badge-wl.win{background:#d1fae5;color:#065f46;border-color:#34d399}
+    .badge-wl.draw{background:#fef3c7;color:#92400e;border-color:#fbbf24}
+    .badge-wl.loss{background:#fee2e2;color:#991b1b;border-color:#f87171}
+    .badge-wl.pending{background:#e2e8f0;color:#475569}
+    .pill{font-size:11px;padding:3px 9px;border-radius:999px;background:#e2e8f0;font-weight:700}
+    .toast{
+      position:fixed;bottom:16px;left:50%;transform:translateX(-50%);
+      background:#0f172a;color:#fff;padding:10px 16px;border-radius:999px;
+      font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s ease;z-index:50;
+    }
+    .toast.show{opacity:1}
+    .hide{display:none}
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="logo">BC</div>
+      <div>
+        <h1>BetCalc Pro</h1>
+        <div class="sub" id="statusBar">Pregătit · Repo: matescucatalin-netizen/robot-bilete</div>
+      </div>
+    </div>
+    <div class="tabs" id="mainTabs">
+      <button class="on" data-tab="manual">Selecție manuală</button>
+      <button data-tab="auto">Generator auto</button>
+      <button data-tab="history">Istoric</button>
+      <button data-tab="methods">Metode</button>
+    </div>
+  </header>
+
+  <!-- TAB 1: SELECȚIE MANUALĂ (OFERTĂ TIP BOOKMAKER) -->
+  <section id="tab-manual">
+    <div class="card">
+      <div class="row">
+        <b>Oferta zilei pe ligi</b>
+        <div class="row" style="gap:6px">
+          <input id="bookDate" type="date" />
+          <button id="bookTodayBtn" type="button">Azi</button>
+          <button id="bookTomorrowBtn" type="button">Mâine</button>
+          <input id="bookSearch" placeholder="Caută echipă..." style="width:155px" />
+          <button id="bookSyncBtn" type="button">Actualizează</button>
+        </div>
+      </div>
+      <div class="tabs" id="leagueTabs" style="margin-top:10px"></div>
+      <div id="bookList"></div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <div class="row" style="gap:10px">
+          <div id="draftRing"></div>
+          <div>
+            <b>Biletul tău curent (<span id="draftCount">0</span> selecții)</b><br>
+            <span class="muted">
+              Data: <b id="draftDateTxt">—</b> · Cotă: <b id="draftOdds">1.00</b> ·
+              Miză: <b id="draftStakeTxt">50 lei</b> · Potențial: <b id="draftPayout">50 lei</b>
+            </span>
+          </div>
+        </div>
+        <div class="row">
+          <span class="muted">Scara 100:</span>
+          <button class="stakeBtn" data-s="50">50</button>
+          <button class="stakeBtn" data-s="30">30</button>
+          <button class="stakeBtn" data-s="15">15</button>
+          <button class="stakeBtn" data-s="5">5</button>
+          <input id="mStake" type="number" value="50" min="1" style="width:70px" />
+          <button id="saveManualBtn" class="ok">Salvează</button>
+          <button id="clearDraftBtn" class="ghost">Golește</button>
+        </div>
+      </div>
+      <div id="draftLegs" style="margin-top:8px"></div>
+    </div>
+
+    <details class="card">
+      <summary class="muted" style="cursor:pointer;font-weight:700">+ Adaugă manual un meci care nu e în ofertă</summary>
+      <div class="grid2" style="margin-top:10px">
+        <input id="mMatch" placeholder="Meci (ex. Arsenal vs Chelsea)" />
+        <select id="mPick">
+          <option value="1">1</option>
+          <option value="X">X</option>
+          <option value="2">2</option>
+          <option value="1X">1X</option>
+          <option value="X2">X2</option>
+          <option value="12">12</option>
+          <option value="GG">GG</option>
+          <option value="2.5+">2.5+</option>
+        </select>
+        <input id="mOdds" type="number" step="0.01" min="1.01" placeholder="Cotă @" />
+        <input id="mProb" type="number" step="1" min="1" max="99" placeholder="Șansă %" />
+      </div>
+      <button id="addLegBtn" class="ok" style="margin-top:10px">+ Adaugă pe bilet</button>
+    </details>
+  </section>
+
+  <!-- TAB 2: GENERATOR AUTO -->
+  <section id="tab-auto" class="hide">
+    <div class="card">
+      <div class="row">
+        <b>Surse meciuri &amp; calendar</b>
+        <div class="row">
+          <input id="repoSlug" value="matescucatalin-netizen/robot-bilete" style="width:230px" />
+          <button id="pullRepoBtn">Sincronizează</button>
+          <label class="pill" style="cursor:pointer">
+            Încarcă CSV/JSON
+            <input id="localFileInput" type="file" accept=".csv,.json" class="hide" />
+          </label>
+        </div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <div class="row" style="gap:6px">
+          <input id="repoDate" type="date" />
+          <button id="btnToday" type="button">Azi</button>
+          <button id="btnTomorrow" type="button">Mâine</button>
+          <button id="btnAllPool" type="button">Toate</button>
+        </div>
+        <div class="tabs" id="availDates"></div>
+      </div>
+      <div id="syncMsg" class="muted" style="margin-top:8px"></div>
+      <div id="poolList"></div>
+      <div class="row" style="margin-top:12px">
+        <button id="buildAutoBtn" class="ok">Generează bilete după nr. de meciuri</button>
+        <span class="muted" id="autoPlanInfo"></span>
+      </div>
+    </div>
+    <div id="autoPreview"></div>
+  </section>
+
+  <!-- TAB 3: ISTORIC -->
+  <section id="tab-history" class="hide">
+    <div class="card">
+      <div class="row">
+        <div class="tabs" id="histTabs">
+          <button class="on" data-f="all">Toate</button>
+          <button data-f="auto">Bilete auto (aplicație)</button>
+          <button data-f="manual">Bilete alese manual</button>
+        </div>
+        <div class="row">
+          <button id="importTicketsBtn">Importă bilete.json</button>
+          <button id="exportTicketsBtn">Export JSON</button>
+        </div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <div class="row" style="gap:6px">
+          <input id="histDate" type="date" />
+          <button id="histAllDatesBtn" type="button" class="on">Toate zilele</button>
+          <button id="histTomorrowBtn" type="button">Mâine</button>
+        </div>
+        <span class="muted" id="histDateInfo"></span>
+      </div>
+      <div id="histKpis" style="margin-top:10px"></div>
+    </div>
+    <div id="histCards"></div>
+  </section>
+
+  <!-- TAB 4: METODE -->
+  <section id="tab-methods" class="hide">
+    <div class="card">
+      <div class="row">
+        <b>Buget &amp; simulare rapidă</b>
+        <div class="row">
+          <label class="muted">Data: <input id="metDate" type="date" /></label>
+          <label class="muted">Buget: <input id="mBank" type="number" value="100" min="10" step="10" style="width:82px" /></label>
+          <label class="muted">Cotă @: <input id="mAvgOdds" type="number" value="1.85" min="1.05" step="0.05" style="width:76px" /></label>
+          <label class="muted">Șansă %: <input id="mAvgProb" type="number" value="58" min="1" max="99" style="width:68px" /></label>
+        </div>
+      </div>
+      <div id="methodsGrid" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <b>Simulare zilnică pe Scara 100 (50 / 30 / 15 / 5)</b>
+        <label class="muted">Bilete ieșite (0–4): <input id="simHits" type="number" value="2" min="0" max="4" style="width:64px" /></label>
+      </div>
+      <div id="simBox" style="margin-top:8px"></div>
+    </div>
+
+    <div class="card">
+      <b>Calculator Kelly fracțional (0.25x)</b>
+      <div id="kellyBox" style="margin-top:8px"></div>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = "betcalc_pro_tickets_v4";
+const REPO_KEY = "betcalc_pro_repo_v4";
+const LEAGUES = ["ALL", "EPL", "La Liga", "Serie A", "Bundesliga", "Ligue 1", "UCL", "UEL", "UECL"];
+const $ = id => document.getElementById(id);
+
+let draft = [];
+let allPoolRows = [];
+let bookMatches = [];
+let repoPool = [];
+let selectedDate = "";
+let bookDate = "";
+let bookLeague = "ALL";
+let histFilter = "all";
+let histDateFilter = "";
+
+function toast(msg) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove("show"), 2200);
+}
+
+const loadTickets = () => {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); }
+  catch { return []; }
+};
+const saveTickets = arr => localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
+
+function isoOffsetDays(days) {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+}
+
+function shortLeague(sport) {
+  const s = (sport || "").toLowerCase();
+  if (s.includes("epl") || s === "pl") return "EPL";
+  if (s.includes("la_liga") || s === "pd") return "La Liga";
+  if (s.includes("serie_a") || s === "sa") return "Serie A";
+  if (s.includes("bundesliga") || s === "bl1") return "Bundesliga";
+  if (s.includes("ligue_one") || s === "fl1") return "Ligue 1";
+  if (s.includes("champs") || s === "cl") return "UCL";
+  if (s.includes("europa_league")) return "UEL";
+  if (s.includes("conference")) return "UECL";
+  return sport || "Liga";
+}
+
+function probRing(prob01, small = false) {
+  const pct = Math.max(0, Math.min(100, Math.round((+prob01 || 0) * 100)));
+  const tone = pct >= 65 ? "hi" : pct >= 50 ? "mid" : "lo";
+  return `<div class="ring ${tone} ${small ? "sm" : ""}" style="--p:${pct}"><span>${pct}%</span></div>`;
+}
+
+function statusBadge(st) {
+  const s = (st || "pending").toLowerCase();
+  if (s === "win" || s === "w") return `<span class="badge-wl win">W</span>`;
+  if (s === "draw" || s === "d" || s === "void") return `<span class="badge-wl draw">D</span>`;
+  if (s === "loss" || s === "l") return `<span class="badge-wl loss">L</span>`;
+  return `<span class="badge-wl pending">•</span>`;
+}
+
+function parseCsv(text) {
+  const rows = [];
+  let row = [], val = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i], n = text[i + 1];
+    if (c === '"' && q && n === '"') { val += '"'; i++; continue; }
+    if (c === '"') { q = !q; continue; }
+    if (c === "," && !q) { row.push(val); val = ""; continue; }
+    if ((c === "\n" || c === "\r") && !q) {
+      if (c === "\r" && n === "\n") i++;
+      row.push(val); val = "";
+      if (row.some(x => x.trim() !== "")) rows.push(row);
+      row = []; continue;
+    }
+    val += c;
+  }
+  if (val.length || row.length) { row.push(val); if (row.some(x => x.trim() !== "")) rows.push(row); }
+  return rows;
+}
+
+function buildBookFromRows(rows) {
+  const map = new Map();
+  for (const r of rows) {
+    const key = `${r.date || ""}_${r.match}`;
+    const entry = map.get(key) || {
+      id: key,
+      date: r.date || "",
+      hour: r.hour || "",
+      league: shortLeague(r.sport || r.league || ""),
+      match: r.match,
+      markets: {}
+    };
+    const p = +r.prob > 0 ? +r.prob : 0.55;
+    const o = +r.odds > 1.01 ? +r.odds : +(1 / p).toFixed(2);
+    const label = (r.pick || "1").toUpperCase().includes("GG") ? "GG"
+      : (r.pick || "").includes("2.5") ? "2.5+"
+      : (r.pick || "").includes("1X") ? "1X"
+      : (r.pick || "").includes("X2") ? "X2"
+      : (r.pick || "").trim() === "12" ? "12"
+      : "1";
+    entry.markets[label] = { odds: o, prob: p };
+    map.set(key, entry);
+  }
+  return Array.from(map.values());
+}
+
+function renderLeagueTabs() {
+  $("leagueTabs").innerHTML = LEAGUES.map(lg =>
+    `<button type="button" class="${lg === bookLeague ? "on" : ""}" onclick="setBookLeague('${lg}')">${lg === "ALL" ? "Toate ligile" : lg}</button>`
+  ).join("");
+}
+window.setBookLeague = lg => { bookLeague = lg; renderLeagueTabs(); renderBookList(); };
+
+function isDraftPicked(match, label) {
+  return draft.some(d => d.match === match && d.pick === label);
+}
+
+window.toggleBookPick = (mIdx, label) => {
+  const m = filteredBookList()[mIdx];
+  if (!m) return;
+  const mk = m.markets[label] || { odds: 1.75, prob: 0.55 };
+  const existingIdx = draft.findIndex(d => d.match === m.match && d.pick === label);
+  if (existingIdx >= 0) {
+    draft.splice(existingIdx, 1);
+    toast("Scos de pe bilet.");
+  } else {
+    draft.push({
+      id: `bk_${Date.now()}_${mIdx}_${label}`,
+      match: m.match,
+      pick: label,
+      odds: mk.odds,
+      prob: mk.prob,
+      status: "pending"
+    });
+    if (m.date) $("draftDateTxt").textContent = m.date;
+    toast(`${m.match} · ${label}`);
+  }
+  renderDraft();
+  renderBookList();
+};
+
+function filteredBookList() {
+  const q = ($("bookSearch").value || "").trim().toLowerCase();
+  return bookMatches.filter(m => {
+    if (bookDate && m.date && m.date !== bookDate) return false;
+    if (bookLeague !== "ALL" && m.league !== bookLeague) return false;
+    if (q && !m.match.toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+
+function renderBookList() {
+  const list = filteredBookList();
+  const labels = ["1", "X", "2", "1X", "X2", "12", "GG", "2.5+"];
+  $("bookList").innerHTML = list.map((m, idx) => `
+    <div class="book-row">
+      <div class="book-top">
+        <div class="row" style="gap:8px">
+          <span class="league-tag">${m.league}</span>
+          <b>${m.match}</b>
+          <span class="muted">${m.hour || ""} · ${m.date || ""}</span>
+        </div>
+      </div>
+      <div class="odds-grid">
+        ${labels.map(lb => {
+          const mk = m.markets[lb];
+          const oddsTxt = mk ? mk.odds.toFixed(2) : "—";
+          const picked = isDraftPicked(m.match, lb);
+          return `
+            <button type="button" class="odd-btn ${picked ? "picked" : ""}" onclick="toggleBookPick(${idx},'${lb}')">
+              <small>${lb}</small>
+              <b>@${oddsTxt}</b>
+            </button>`;
+        }).join("")}
+      </div>
+    </div>
+  `).join("") || '<div class="muted" style="margin-top:10px">Nu sunt meciuri în filtrul ales. Sincronizează repo-ul sau adaugă manual mai jos.</div>';
+}
+
+// Navigare tab-uri
+document.querySelectorAll("#mainTabs button").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll("#mainTabs button").forEach(b => b.classList.remove("on"));
+    btn.classList.add("on");
+    ["manual", "auto", "history", "methods"].forEach(t => $("tab-" + t).classList.toggle("hide", t !== btn.dataset.tab));
+    if (btn.dataset.tab === "history") renderHistory();
+    if (btn.dataset.tab === "methods") renderMethods();
+  };
+});
+
+// Draft manual
+document.querySelectorAll(".stakeBtn").forEach(b => {
+  b.onclick = () => { $("mStake").value = b.dataset.s; renderDraft(); };
+});
+$("mStake").addEventListener("input", renderDraft);
+
+$("addLegBtn").onclick = () => {
+  const match = $("mMatch").value.trim();
+  const pick = $("mPick").value;
+  const odds = parseFloat($("mOdds").value) || 1.65;
+  const prob = Math.min(0.99, Math.max(0.01, (parseFloat($("mProb").value) || 55) / 100));
+  if (!match) return toast("Scrie numele meciului.");
+  draft.push({ id: "m_" + Date.now() + "_" + draft.length, match, pick, odds, prob, status: "pending" });
+  $("mMatch").value = ""; $("mOdds").value = ""; $("mProb").value = "";
+  renderDraft();
+  renderBookList();
+};
+
+function renderDraft() {
+  const stake = Math.max(1, parseFloat($("mStake").value) || 50);
+  const odds = draft.reduce((p, l) => p * (l.odds > 1 ? l.odds : 1), 1);
+  const prob = draft.length ? draft.reduce((p, l) => p * l.prob, 1) : 0;
+  $("draftCount").textContent = draft.length;
+  $("draftDateTxt").textContent = $("bookDate").value || isoOffsetDays(0);
+  $("draftOdds").textContent = odds.toFixed(2);
+  $("draftStakeTxt").textContent = stake + " lei";
+  $("draftPayout").textContent = (stake * odds).toFixed(0) + " lei";
+  $("draftRing").innerHTML = probRing(prob);
+  $("draftLegs").innerHTML = draft.map((l, i) => `
+    <div class="leg">
+      <div class="row" style="gap:8px">
+        ${probRing(l.prob, true)}
+        <div><b>${l.match}</b> · ${l.pick} <span class="muted">@${l.odds.toFixed(2)}</span></div>
+      </div>
+      <button onclick="removeDraft(${i})">×</button>
+    </div>
+  `).join("") || '<div class="muted">Apasă pe orice cotă din oferta de sus.</div>';
+}
+window.removeDraft = i => { draft.splice(i, 1); renderDraft(); renderBookList(); };
+$("clearDraftBtn").onclick = () => { draft = []; renderDraft(); renderBookList(); };
+
+$("saveManualBtn").onclick = () => {
+  if (!draft.length) return toast("Biletul este gol.");
+  const chosenDate = $("bookDate").value || isoOffsetDays(0);
+  const stake = Math.max(1, parseFloat($("mStake").value) || 100);
+  const odds = +draft.reduce((p, l) => p * (l.odds > 1 ? l.odds : 1), 1).toFixed(2);
+  const tickets = loadTickets();
+  tickets.unshift({
+    id: "man_" + Date.now(), date: chosenDate, kind: "Manual", fromRobot: false,
+    stake, odds, status: "pending", profit: 0, legs: draft.map(x => ({ ...x }))
+  });
+  saveTickets(tickets);
+  draft = [];
+  renderDraft();
+  renderBookList();
+  toast(`Salvat pe ${chosenDate}.`);
+};
+
+// Repo sync + calendar
+function applyDateFilter(dateStr) {
+  selectedDate = dateStr || "";
+  if ($("repoDate")) $("repoDate").value = selectedDate;
+  const dates = Array.from(new Set(allPoolRows.map(x => x.date).filter(Boolean))).sort().reverse();
+  $("availDates").innerHTML = dates.slice(0, 7).map(d =>
+    `<button type="button" class="${d === selectedDate ? "on" : ""}" onclick="selectRepoDate('${d}')">${d.slice(5)}</button>`
+  ).join("");
+  const dayRows = selectedDate ? allPoolRows.filter(x => x.date === selectedDate) : allPoolRows;
+  const byMatch = new Map();
+  for (const item of dayRows) {
+    const prev = byMatch.get(item.match);
+    if (!prev || item.prob > prev.prob) byMatch.set(item.match, item);
+  }
+  repoPool = Array.from(byMatch.values()).sort((a, b) => b.prob - a.prob);
+  $("syncMsg").textContent = selectedDate
+    ? `Data ${selectedDate}: ${repoPool.length} meciuri (${dates.length} zile găsite).`
+    : `Toate zilele: ${repoPool.length} meciuri.`;
+  renderPool();
+}
+window.selectRepoDate = d => applyDateFilter(d);
+
+function ingestRows(rows) {
+  allPoolRows = rows.filter(r => r && r.match);
+  bookMatches = buildBookFromRows(allPoolRows);
+  const latest = allPoolRows.reduce((m, r) => (r.date > m ? r.date : m), "");
+  if (latest) {
+    bookDate = latest;
+    $("bookDate").value = latest;
+  }
+  applyDateFilter(selectedDate || latest || isoOffsetDays(0));
+  renderBookList();
+}
+
+function normalizeTicketsPayload(data) {
+  const rows = [];
+  const tickets = Array.isArray(data) ? data : (data.tickets || []);
+  for (const t of tickets) {
+    for (const l of (t.legs || [])) {
+      rows.push({
+        id: `${t.date || ""}_${l.match || ""}`, date: t.date || "", hour: l.hour || "",
+        match: l.match || "", pick: l.pick || l.name || "", odds: parseFloat(l.odds) || 1.0,
+        book: l.book || "", prob: parseFloat(l.prob) || 0.5, edge: parseFloat(l.edge) || 0,
+        sport: l.sport || "", status: l.status || "pending"
+      });
+    }
+  }
+  return rows;
+}
+
+async function pullRepoPool() {
+  const slug = ($("repoSlug").value || "matescucatalin-netizen/robot-bilete").trim();
+  localStorage.setItem(REPO_KEY, slug);
+  $("statusBar").textContent = `Sincronizare · ${slug}`;
+  $("syncMsg").textContent = "Se caută fișierele în repo...";
+
+  for (const br of ["main", "master"]) {
+    const base = `https://raw.githubusercontent.com/${slug}/${br}`;
+    try {
+      const rJson = await fetch(`${base}/cote_zi.json?t=${Date.now()}`, { cache: "no-store" });
+      if (rJson.ok) {
+        const data = await rJson.json();
+        if (Array.isArray(data) && data.length) {
+          allPoolRows = data;
+          bookMatches = data.map(m => ({ ...m, league: shortLeague(m.sport || m.league || "") }));
+          const latest = data.reduce((acc, r) => (r.date > acc ? r.date : acc), "");
+          if (latest) { bookDate = latest; $("bookDate").value = latest; }
+          applyDateFilter(selectedDate || latest || isoOffsetDays(0));
+          renderBookList();
+          $("statusBar").textContent = `Conectat (${br}/cote_zi.json) · ${slug}`;
+          return;
+        }
+      }
+    } catch (_) {}
+
+    try {
+      const rCsv = await fetch(`${base}/jurnal.csv?t=${Date.now()}`, { cache: "no-store" });
+      if (rCsv.ok) {
+        const parsed = parseCsv(await rCsv.text());
+        const dataRows = parsed[0] && parsed[0][0] === "date" ? parsed.slice(1) : parsed;
+        const rows = dataRows.filter(r => r[2]).map(r => ({
+          id: `${r[0]}_${r[2]}`, date: r[0] || "", hour: r[1] || "", match: r[2] || "",
+          pick: r[3] || "", odds: parseFloat(r[4]) || 1.0, book: r[5] || "",
+          prob: parseFloat(r[6]) || 0.5, edge: parseFloat(r[7]) || 0, status: "pending"
+        }));
+        if (rows.length) { ingestRows(rows); $("statusBar").textContent = `Conectat (${br}/jurnal.csv) · ${slug}`; return; }
+      }
+    } catch (_) {}
+
+    for (const fn of ["bilete.json", "analize.json"]) {
+      try {
+        const rJson = await fetch(`${base}/${fn}?t=${Date.now()}`, { cache: "no-store" });
+        if (rJson.ok) {
+          const data = await rJson.json();
+          const rows = Array.isArray(data) && data[0]?.match ? data : normalizeTicketsPayload(data);
+          if (rows.length) { ingestRows(rows); $("statusBar").textContent = `Conectat (${br}/${fn}) · ${slug}`; return; }
+        }
+      } catch (_) {}
+    }
+  }
+
+  $("syncMsg").textContent = "Nu s-au găsit meciuri pe raw GitHub (încarcă CSV/JSON sau adaugă manual).";
+  $("statusBar").textContent = `Offline/404 · ${slug}`;
+  renderPool();
+  renderBookList();
+}
+
+$("localFileInput").addEventListener("change", async e => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const txt = await file.text();
+  if (file.name.endsWith(".json")) {
+    const data = JSON.parse(txt);
+    ingestRows(Array.isArray(data) && data[0]?.match ? data : normalizeTicketsPayload(data));
+  } else {
+    const parsed = parseCsv(txt);
+    const dataRows = parsed[0] && parsed[0][0] === "date" ? parsed.slice(1) : parsed;
+    ingestRows(dataRows.filter(r => r[2]).map(r => ({
+      id: `${r[0]}_${r[2]}`, date: r[0] || "", hour: r[1] || "", match: r[2] || "",
+      pick: r[3] || "", odds: parseFloat(r[4]) || 1.0, book: r[5] || "",
+      prob: parseFloat(r[6]) || 0.5, edge: parseFloat(r[7]) || 0, status: "pending"
+    })));
+  }
+  toast(`Încărcat ${file.name}`);
+});
+
+function planTicketCount(nMatches) {
+  if (nMatches < 2) return 0;
+  if (nMatches <= 3) return 2;
+  if (nMatches <= 6) return 3;
+  return 5;
+}
+
+function renderPool() {
+  const count = planTicketCount(repoPool.length);
+  $("autoPlanInfo").textContent = count ? `Din ${repoPool.length} meciuri → ${count} bilete auto.` : "Selectează o dată cu cel puțin 2 meciuri.";
+  $("poolList").innerHTML = repoPool.map(m => `
+    <div class="match-item">
+      <div class="row" style="gap:10px">
+        ${probRing(m.prob)}
+        <div><b>${m.match}</b> <span class="muted">${m.hour || ""}</span><br><span class="muted">${m.pick}${m.book ? " · " + m.book : ""}</span></div>
+      </div>
+      <div class="odds">${m.odds > 1.01 ? "@" + m.odds.toFixed(2) : "model"}</div>
+    </div>
+  `).join("") || '<div class="muted" style="margin-top:8px">Niciun meci afișat.</div>';
+}
+
+$("pullRepoBtn").onclick = () => pullRepoPool();
+$("bookSyncBtn").onclick = () => pullRepoPool();
+$("bookDate").addEventListener("change", e => { bookDate = e.target.value; renderBookList(); renderDraft(); });
+$("bookTodayBtn").onclick = () => { bookDate = isoOffsetDays(0); $("bookDate").value = bookDate; renderBookList(); renderDraft(); };
+$("bookTomorrowBtn").onclick = () => { bookDate = isoOffsetDays(1); $("bookDate").value = bookDate; renderBookList(); renderDraft(); };
+$("bookSearch").addEventListener("input", renderBookList);
+
+$("repoDate").addEventListener("change", e => applyDateFilter(e.target.value));
+$("btnToday").onclick = () => applyDateFilter(isoOffsetDays(0));
+$("btnTomorrow").onclick = () => applyDateFilter(isoOffsetDays(1));
+$("btnAllPool").onclick = () => applyDateFilter("");
+
+$("buildAutoBtn").onclick = () => {
+  const nTickets = planTicketCount(repoPool.length);
+  if (!nTickets) return toast("Ai nevoie de cel puțin 2 meciuri.");
+  const targetDate = $("repoDate").value || repoPool[0].date || isoOffsetDays(0);
+  const used = new Set(), built = [];
+  for (let i = 1; i <= nTickets; i++) {
+    let avail = repoPool.filter(m => !used.has(m.id));
+    if (avail.length < 2) avail = repoPool;
+    const picks = avail.slice(0, 2);
+    picks.forEach(p => used.add(p.id));
+    const odds = +picks.reduce((p, x) => p * (x.odds > 1.01 ? x.odds : 1), 1).toFixed(2);
+    built.push({ id: `rb_ui_${targetDate}_${i}`, date: targetDate, kind: `Auto #${i}`, fromRobot: true, stake: 100, odds, status: "pending", profit: 0, legs: picks.map(x => ({ ...x, date: targetDate })) });
+  }
+  $("autoPreview").innerHTML = built.map(t => `
+    <div class="card">
+      <div class="row"><b>${t.kind} · ${t.date}</b><span class="pill">@${t.odds.toFixed(2)}</span></div>
+      ${t.legs.map(l => `<div class="leg"><div class="row" style="gap:8px">${probRing(l.prob, true)}<span>${l.match} · <b>${l.pick}</b></span></div><span class="odds">${l.odds > 1.01 ? "@" + l.odds.toFixed(2) : ""}</span></div>`).join("")}
+    </div>
+  `).join("") + `<button id="saveBuiltAuto" class="ok">Salvează cele ${built.length} bilete în Istoric</button>`;
+  $("saveBuiltAuto").onclick = () => {
+    const existing = loadTickets(), map = new Map(existing.map(x => [x.id, x]));
+    built.forEach(t => map.set(t.id, t));
+    saveTickets(Array.from(map.values()));
+    toast(`Salvate ${built.length} bilete pe ${targetDate}.`);
+  };
+};
+
+// Import / Export Istoric
+async function importRobotTickets() {
+  const slug = ($("repoSlug").value || "matescucatalin-netizen/robot-bilete").trim();
+  for (const br of ["main", "master"]) {
+    const res = await fetch(`https://raw.githubusercontent.com/${slug}/${br}/bilete.json?t=${Date.now()}`, { cache: "no-store" });
+    if (!res.ok) continue;
+    const remote = await res.json();
+    const existing = loadTickets(), map = new Map(existing.map(x => [x.id, x]));
+    (Array.isArray(remote) ? remote : []).forEach((t, idx) => {
+      const id = `rb_${t.date || ""}_${t.kind || idx}`;
+      const stake = 100, odds = +(t.odds || 1), status = t.status || "pending";
+      const profit = status === "win" ? +(stake * (odds - 1)).toFixed(2) : status === "loss" ? -stake : 0;
+      map.set(id, { ...t, id, fromRobot: true, stake, profit });
+    });
+    saveTickets(Array.from(map.values()));
+    renderHistory();
+    toast("Importat bilete.json");
+    return;
+  }
+  toast("Nu am găsit bilete.json pe repo.");
+}
+$("importTicketsBtn").onclick = () => importRobotTickets().catch(e => toast("Eroare: " + e.message));
+$("exportTicketsBtn").onclick = () => {
+  const blob = new Blob([JSON.stringify(loadTickets(), null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `betcalc-istoric-${isoOffsetDays(0)}.json`;
+  a.click();
+};
+
+document.querySelectorAll("#histTabs button").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll("#histTabs button").forEach(b => b.classList.remove("on"));
+    btn.classList.add("on");
+    histFilter = btn.dataset.f;
+    renderHistory();
+  };
+});
+$("histDate").addEventListener("change", e => { histDateFilter = e.target.value || ""; $("histAllDatesBtn").classList.toggle("on", !histDateFilter); renderHistory(); });
+$("histAllDatesBtn").onclick = () => { histDateFilter = ""; $("histDate").value = ""; $("histAllDatesBtn").classList.add("on"); renderHistory(); };
+$("histTomorrowBtn").onclick = () => { histDateFilter = isoOffsetDays(1); $("histDate").value = histDateFilter; $("histAllDatesBtn").classList.remove("on"); renderHistory(); };
+
+function recalcTicket(t) {
+  const legs = t.legs || [], st = legs.map(l => (l.status || "pending").toLowerCase()), stake = t.stake || 100;
+  if (st.includes("loss")) { t.status = "loss"; t.profit = -stake; return; }
+  if (!legs.length || st.includes("pending")) { t.status = "pending"; t.profit = 0; return; }
+  let effOdds = 1, anyWin = false;
+  legs.forEach(l => { const ls = (l.status || "pending").toLowerCase(), o = +l.odds > 1 ? +l.odds : 1; if (ls === "win") { effOdds *= o; anyWin = true; } });
+  if (anyWin) { t.status = "win"; t.profit = +(stake * (effOdds - 1)).toFixed(2); } else { t.status = "draw"; t.profit = 0; }
+}
+window.setLegStatus = (tid, li, status) => { const tickets = loadTickets(), t = tickets.find(x => x.id === tid); if (!t?.legs?.[li]) return; t.legs[li].status = status; recalcTicket(t); saveTickets(tickets); renderHistory(); };
+window.setTicketDate = (tid, newDate) => { if (!newDate) return; const tickets = loadTickets(), t = tickets.find(x => x.id === tid); if (!t) return; t.date = newDate; saveTickets(tickets); renderHistory(); };
+window.deleteTicket = tid => { saveTickets(loadTickets().filter(x => x.id !== tid)); renderHistory(); toast("Bilet șters."); };
+
+function renderTicketCards(list) {
+  if (!list.length) return '<div class="card muted">Niciun bilet în această secțiune.</div>';
+  return list.map(t => `
+    <div class="card">
+      <div class="row">
+        <div class="row" style="gap:8px">${statusBadge(t.status)}<b>${t.kind || "Bilet"}</b><input type="date" value="${t.date || ""}" onchange="setTicketDate('${t.id}', this.value)" style="padding:4px 8px;font-size:12px" /></div>
+        <div class="row" style="gap:8px"><div class="${(t.profit||0) >= 0 ? "ok-txt" : "bad-txt"}">${(t.profit||0) >= 0 ? "+" : ""}${(t.profit||0).toFixed(0)} lei</div><button class="ghost" onclick="deleteTicket('${t.id}')">Șterge</button></div>
+      </div>
+      ${(t.legs || []).map((l, idx) => `
+        <div class="leg">
+          <div class="row" style="gap:8px">${probRing(l.prob || 0.5, true)}<div>${l.match} · <b>${l.pick || l.name}</b></div></div>
+          <div class="row" style="gap:4px">${statusBadge(l.status)}<button onclick="setLegStatus('${t.id}',${idx},'win')">W</button><button onclick="setLegStatus('${t.id}',${idx},'draw')">D</button><button onclick="setLegStatus('${t.id}',${idx},'loss')">L</button></div>
+        </div>
+      `).join("")}
+    </div>
+  `).join("");
+}
+
+function renderHistory() {
+  const raw = loadTickets(), all = histDateFilter ? raw.filter(t => t.date === histDateFilter) : raw;
+  $("histDateInfo").textContent = histDateFilter ? `Filtru: ${histDateFilter} (${all.length})` : `Toate zilele (${raw.length})`;
+  const auto = all.filter(t => !!t.fromRobot || String(t.id).startsWith("rb_")), manual = all.filter(t => !auto.includes(t));
+  const score = arr => { const done = arr.filter(t => t.status !== "pending"); const won = done.filter(t => t.status === "win").length, draw = done.filter(t => t.status === "draw").length, lost = done.filter(t => t.status === "loss").length; return { won, draw, lost, rate: done.length ? won / done.length : 0 }; };
+  const sa = score(auto), sm = score(manual);
+  $("histKpis").innerHTML = `<div class="kpis"><div class="kpi"><div><small>Bilete auto (aplicație)</small><div class="v">${sa.won}W · ${sa.draw}D · ${sa.lost}L</div></div>${probRing(sa.rate, true)}</div><div class="kpi"><div><small>Bilete alese manual</small><div class="v">${sm.won}W · ${sm.draw}D · ${sm.lost}L</div></div>${probRing(sm.rate, true)}</div></div>`;
+  if (histFilter === "auto") $("histCards").innerHTML = `<div class="section-head"><span>Bilete auto gândite de aplicație</span><span class="muted">${auto.length}</span></div>` + renderTicketCards(auto);
+  else if (histFilter === "manual") $("histCards").innerHTML = `<div class="section-head"><span>Bilete alese de mine manual</span><span class="muted">${manual.length}</span></div>` + renderTicketCards(manual);
+  else $("histCards").innerHTML = `<div class="section-head"><span>Bilete auto gândite de aplicație</span><span class="muted">${auto.length}</span></div>` + renderTicketCards(auto) + `<div class="section-head"><span>Bilete alese de mine manual</span><span class="muted">${manual.length}</span></div>` + renderTicketCards(manual);
+}
+
+const METHODS = [
+  { name: "Scara 100 (50 / 30 / 15 / 5)", weights: [0.50, 0.30, 0.15, 0.05], desc: "Nucleu pe biletul principal, 30 pe al doilea, 15/5 pentru acoperire și risc." },
+  { name: "Conservator (60 / 25 / 15 / 0)", weights: [0.60, 0.25, 0.15, 0], desc: "Fără bilet de risc; totul pe cele mai curate 3 variante." },
+  { name: "Egal / Test (25 / 25 / 25 / 25)", weights: [0.25, 0.25, 0.25, 0.25], desc: "Ideal la început ca să vezi onest ce tip de bilet iese." },
+  { name: "Piramidă inversă (15 / 20 / 30 / 35)", weights: [0.15, 0.20, 0.30, 0.35], desc: "Crește miza sus; folosește doar cu disciplină strictă." }
+];
+function renderMethods() {
+  const bank = Math.max(1, parseFloat($("mBank").value) || 100), odds = Math.max(1.01, parseFloat($("mAvgOdds").value) || 1.85), prob = Math.min(0.99, Math.max(0.01, (parseFloat($("mAvgProb").value) || 55) / 100));
+  $("methodsGrid").innerHTML = METHODS.map((m, idx) => {
+    const stakes = m.weights.map(w => Math.round(bank * w)), ev = bank * (prob * odds - 1);
+    return `<div class="match-item" style="flex-direction:column;align-items:stretch"><div class="row"><div class="row" style="gap:8px">${probRing(prob, true)}<b>${m.name}</b></div><span class="pill">Break-even: ${((1/odds)*100).toFixed(1)}%</span></div><div class="muted" style="margin-top:4px">${m.desc}</div><div class="row" style="margin-top:8px"><div>Mize: <b>${stakes.join(" / ")} lei</b></div><button class="applyScaleBtn" data-idx="${idx}">Folosește ${stakes[0]} lei</button></div><div class="muted" style="margin-top:4px">EV teoretic: <b>${ev >= 0 ? "+" : ""}${ev.toFixed(1)} lei</b></div></div>`;
+  }).join("");
+  document.querySelectorAll(".applyScaleBtn").forEach(btn => { btn.onclick = () => { $("mStake").value = Math.round(bank * METHODS[+btn.dataset.idx].weights[0]); renderDraft(); document.querySelector('#mainTabs button[data-tab="manual"]').click(); }; });
+  const hits = Math.max(0, Math.min(4, parseInt($("simHits").value, 10) || 0));
+  const ret = [0.50, 0.30, 0.15, 0.05].map(x => bank * x).slice(0, hits).reduce((s, st) => s + st * odds, 0), net = ret - bank;
+  $("simBox").innerHTML = `Încasare: <b>${ret.toFixed(1)} lei</b> · Profit/Pierdere netă: <b class="${net >= 0 ? "ok-txt" : "bad-txt"}">${net >= 0 ? "+" : ""}${net.toFixed(1)} lei</b>`;
+  const rawKelly = (prob * odds - 1) / (odds - 1), fracKelly = Math.max(0, rawKelly * 0.25);
+  $("kellyBox").innerHTML = rawKelly > 0 ? `<div class="ok-txt">Valoare pozitivă · Cotă minimă corectă @${(1/prob).toFixed(2)}</div><div>Miză 0.25 Kelly: <b>${(bank * fracKelly).toFixed(1)} lei</b></div>` : `<div class="bad-txt">Fără valoare la cota actuală · Cotă minimă corectă @${(1/prob).toFixed(2)}</div>`;
+}
+["mBank", "mAvgOdds", "mAvgProb", "simHits"].forEach(id => $(id).addEventListener("input", renderMethods));
+
+const savedSlug = localStorage.getItem(REPO_KEY);
+if (savedSlug) $("repoSlug").value = savedSlug;
+const todayLocal = isoOffsetDays(0);
+bookDate = todayLocal;
+$("bookDate").value = todayLocal;
+$("repoDate").value = todayLocal;
+$("metDate").value = todayLocal;
+renderLeagueTabs();
+renderDraft();
+renderMethods();
+pullRepoPool();
+</script>
+</body>
+</html>
