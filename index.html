@@ -1,0 +1,143 @@
+<!doctype html><html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BetCalc Pro</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui;color:#0f172a;background:linear-gradient(160deg,#eef4ff,#f7f3ff,#e7f8f2) fixed;padding:14px 12px 60px}
+main{max-width:900px;margin:auto}h1{font-size:1.25rem;margin:0 0 10px}
+.card{background:#ffffffd9;border:1px solid #fff;border-radius:20px;padding:14px;margin-bottom:12px;box-shadow:0 12px 30px #0f172a14}
+nav{display:flex;gap:6px;margin-bottom:12px}button{border:0;border-radius:12px;padding:10px 13px;font-weight:800;background:#e2e8f0;color:#0f172a}
+button.p{background:#2563eb;color:#fff}button.on{background:#0f172a;color:#fff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}label{font-size:.75rem;font-weight:700;color:#526076}
+input,select{width:100%;padding:10px;border-radius:12px;border:1px solid #cbd5e1;font-size:16px;background:#fff}
+.row{border-top:1px solid #e2e8f0;padding:9px 0;font-size:.86rem}.ok{color:#059669}.bad{color:#e11d48}small{color:#526076}
+section{display:none}section.on{display:block}.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+</style></head><body><main>
+<h1>BetCalc Pro <small id="pnl"></small></h1>
+<nav><button data-t="bilet" class="on">Bilet</button><button data-t="manual">Manual</button><button data-t="lista">Valoare</button><button data-t="istoric">Istoric</button></nav>
+<section id="bilet" class="on"><div class="card"><div class="grid">
+<div><label>Data</label><input id="day" type="date"></div><div><label>Competiție</label><select id="sport"><option value="">Toată Europa</option></select></div>
+<div><label>Meciuri în bilet</label><select id="n"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></div>
+<div><label>Cotă țintă</label><input id="target" type="number" step="0.05" min="1.05" value="1.30"></div>
+<div><label>Miză (lei)</label><input id="stake" type="number" min="1" value="100"></div></div>
+<div class="btns"><button class="p" id="load">Încarcă meciurile</button><button id="build">Generează</button><button class="p" id="place">Salvează biletul</button></div>
+<p id="msg"><small>Încarcă meciurile.</small></p><div id="ticket"></div></div>
+<div class="card"><b>Scara 100 (50 • 30 • 15 • 5)</b><div id="scara"></div></div></section>
+<section id="manual"><div class="card"><div class="grid"><div><label>Tip bilet</label><select id="mode"></select></div><div><label>Miză totală (lei)</label><input id="mstake" type="number" min="1" value="30"></div></div><div id="sum"></div><div class="btns"><button class="p" id="msave">Salvează</button><button id="mclear">Golește</button></div></div><div class="card"><b>Alege pronosticurile</b><div id="all"></div></div></section>
+<section id="lista"><div class="card"><b>Sortate după valoare</b><div id="values"></div></div></section>
+<section id="istoric"><div class="card"><div class="btns"><button class="p" id="auto">Verifică rezultatele</button><button id="push">Sync Cloud</button><button id="pull">Încarcă Cloud</button></div>
+<label>URL Firebase (bază separată)</label><input id="db" type="url"><p id="jmsg"></p></div><div class="card" id="stats"></div><div id="cards"></div></section>
+</main><script>
+const $=i=>document.getElementById(i),WORKER="https://bet-proxy.smartdeal-buyonline.workers.dev";
+const L={soccer_epl:"EPL",soccer_spain_la_liga:"La Liga",soccer_italy_serie_a:"Serie A",soccer_germany_bundesliga:"Bundesliga",soccer_france_ligue_one:"Ligue 1",soccer_uefa_champs_league:"UCL",soccer_uefa_europa_league:"UEL",soccer_uefa_europa_conference_league:"UECL"};
+for(const k in L)$("sport").add(new Option(L[k],k));
+const ymd=d=>new Date(d).toLocaleDateString("sv-SE"),esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const pct=x=>(x*100).toFixed(1)+"%",KEY="betcalc_journal_v2";
+const logs=()=>{try{return JSON.parse(localStorage.getItem(KEY))||[]}catch{return[]}};
+const save=a=>{localStorage.setItem(KEY,JSON.stringify(a));history_()};
+let matches=[],ticket=null,tiers=[];
+$("day").value=ymd(Date.now());
+async function api(q){const r=await fetch(WORKER+"/?"+q);const d=await r.json().catch(()=>null);if(!r.ok||!Array.isArray(d?.matches||d))throw Error(d?.message||"HTTP "+r.status);return d.matches||d}
+
+// un pick per rezultat: probabilitate medie fără marjă + cea mai bună cotă
+function picks(m){
+ const sum={},best={};let books=0;
+ for(const b of m.bookmakers||[]){const o=b.markets?.find(x=>x.key==="h2h")?.outcomes;if(!o||o.length<2)continue;
+  const inv=o.reduce((s,x)=>s+1/x.price,0);books++;
+  for(const x of o){(sum[x.name]??=[]).push(1/x.price/inv);if(!best[x.name]||x.price>best[x.name].odds)best[x.name]={odds:x.price,book:b.title}}}
+ if(books<3)return[];
+ return Object.keys(sum).map(name=>{const prob=sum[name].reduce((a,b)=>a+b)/sum[name].length;return{id:m.id,sport:m.sport,league:L[m.sport],time:m.commence_time,match:m.home_team+" vs "+m.away_team,name,pick:name==="Draw"?"Egal":"Victorie "+name,...best[name],prob,edge:prob*best[name].odds-1,status:"pending"}})}
+// doar ziua aleasă și doar meciuri neîncepute
+const dayPicks=()=>matches.filter(m=>ymd(m.commence_time)===$("day").value&&new Date(m.commence_time)>Date.now()).flatMap(picks);
+const total=a=>a.reduce((s,p)=>s*p.odds,1),prob=a=>a.reduce((s,p)=>s*p.prob,1);
+
+// combinația din fereastra cotei cu cel mai bun randament estimat (căutare beam)
+function combo(pool,n,min,max){
+ pool=pool.filter(p=>p.prob>=.4&&p.odds<=max).sort((a,b)=>b.prob-a.prob).slice(0,80);
+ let beam=[{a:[],i:-1,o:1,v:1}];
+ for(let k=0;k<n;k++){const next=[];
+  for(const c of beam)for(let i=c.i+1;i<pool.length;i++){const p=pool[i];if(c.o*p.odds<=max&&!c.a.some(x=>x.id===p.id))next.push({a:[...c.a,p],i,o:c.o*p.odds,v:c.v*p.prob*p.odds})}
+  // păstrează variante din toate nivelurile de cotă
+  const g={};for(const c of next.sort((a,b)=>b.v-a.v)){const h=Math.round(c.o*20);(g[h]??=[]).length<40&&g[h].push(c)}
+  beam=Object.values(g).flat()}
+ return beam.filter(c=>c.o>=min).sort((a,b)=>b.v-a.v)[0]?.a}
+
+const line=p=>`<div class="row"><b>${esc(p.match)}</b> <small>${esc(p.league)} • ${new Date(p.time).toLocaleTimeString("ro-RO",{hour:"2-digit",minute:"2-digit"})}</small><br>${esc(p.pick)} @${p.odds.toFixed(2)} la ${esc(p.book)}<br><small>Șansă ${pct(p.prob)} •</small> <span class="${p.edge>0?"ok":"bad"}">valoare ${pct(p.edge)}</span></div>`;
+// selecție manuală și scheme (k din n)
+let sel=[];
+const groups=(a,k)=>k===0?[[]]:a.flatMap((x,i)=>groups(a.slice(i+1),k-1).map(r=>[x,...r]));
+const pay=(a,k,stake,won)=>{const g=groups(a,k);return g.reduce((s,c)=>s+(c.every(won)?stake/g.length*total(c):0),0)};
+function drawSel(){
+ const n=sel.length,prev=+$("mode").value;$("mode").innerHTML="";
+ if(n){$("mode").add(new Option("Simplu (toate câștigătoare)",n));for(let k=n-1;k>=2;k--)$("mode").add(new Option(`Schemă ${k} din ${n} (${groups(sel,k).length} variante)`,k));if(prev>=2&&prev<n)$("mode").value=prev}
+ const k=+$("mode").value,st=+$("mstake").value;
+ if(!n){$("sum").innerHTML="<p><small>Bifează meciurile de mai jos (maximum 8).</small></p>"}else{
+  let pp=0;for(let m=0;m<1<<n;m++){const w=sel.map((p,i)=>m>>i&1);if(pay(sel,k,st,p=>w[sel.indexOf(p)])>st)pp+=sel.reduce((s,p,i)=>s*(w[i]?p.prob:1-p.prob),1)}
+  const mins=groups(sel,k).map(total),min=Math.min(...mins)*st/mins.length;
+  $("sum").innerHTML=sel.map(p=>`<div class="row">${esc(p.match)}: ${esc(p.pick)} @${p.odds.toFixed(2)}</div>`).join("")+`<p><b>Retur maxim ${pay(sel,k,st,()=>true).toFixed(2)} lei</b>${k<n?`<br>Cu exact ${k} corecte: minimum ${min.toFixed(2)} lei`:""}<br>Șansă estimată de profit: ${pct(pp)}</p>`}
+ document.querySelectorAll("#all input").forEach(c=>c.checked=sel.some(p=>p.id+p.name===c.value))}
+function drawAll(){
+ const all=dayPicks().sort((a,b)=>new Date(a.time)-new Date(b.time)||a.match.localeCompare(b.match));
+ $("all").innerHTML=all.map(p=>`<label class="row" style="display:flex;gap:10px"><input type="checkbox" style="width:22px" value="${esc(p.id+p.name)}"><span>${line(p)}</span></label>`).join("")||"<p>Încarcă meciurile din tabul Bilet.</p>";
+ document.querySelectorAll("#all input").forEach((c,i)=>c.onchange=()=>{const p=all[i];sel=sel.filter(x=>x.id!==p.id);if(c.checked&&sel.length<8)sel.push(p);drawSel()});
+ sel=sel.map(x=>all.find(p=>p.id===x.id&&p.name===x.name)).filter(Boolean);drawSel()}
+$("mode").onchange=$("mstake").onchange=drawSel;$("mclear").onclick=()=>{sel=[];drawSel()};
+$("msave").onclick=()=>{const n=sel.length,k=+$("mode").value,st=+$("mstake").value;
+ if(!n||!(st>0)||sel.some(p=>new Date(p.time)<=Date.now()))return alert("Alege meciuri neîncepute și o miză.");
+ save([{id:"m"+Date.now(),date:$("day").value,stake:st,odds:+total(sel).toFixed(2),...(k<n?{k}:{est:prob(sel)}),status:"pending",profit:0,legs:sel.map(p=>({...p}))},...logs()]);sel=[];drawSel();alert("Salvat în Istoric.")};
+
+function render(){
+ drawAll();
+ const all=dayPicks().sort((a,b)=>b.edge-a.edge);
+ $("values").innerHTML=all.filter(p=>p.prob>=.4).slice(0,30).map(line).join("")||"<p>Nimic pentru data aleasă.</p>";
+ let used=new Set();tiers=[];
+ for(const [stake,n,min,max] of [[50,2,2,2.4],[30,2,1.5,2],[15,3,2,3],[5,4,3,5]]){
+  const a=combo(all.filter(p=>!used.has(p.id)),n,min,max);if(a){a.forEach(p=>used.add(p.id));tiers.push({stake,picks:a})}}
+ $("scara").innerHTML=tiers.map((t,i)=>`<div class="row"><b>${t.stake} lei @${total(t.picks).toFixed(2)}</b> • șansă ${pct(prob(t.picks))} • retur ${(t.stake*total(t.picks)).toFixed(0)} lei<br><small>${t.picks.map(p=>esc(p.match+": "+p.pick)).join("<br>")}</small><br><button onclick="place(tiers[${i}].picks,${t.stake})">Salvează</button></div>`).join("")||"<p>Nu sunt destule meciuri.</p>"}
+function build(){
+ const t=+$("target").value,a=combo(dayPicks(),+$("n").value,t-.07,t+.07);ticket=a||null;
+ $("ticket").innerHTML=a?a.map(line).join("")+`<p><b>Cotă ${total(a).toFixed(2)} • șansă ${pct(prob(a))} • valoare ${pct(prob(a)*total(a)-1)} • retur ${(total(a)*$("stake").value).toFixed(2)} lei</b></p>`:"<p>Nu există combinație la cota asta. Schimbă ținta sau numărul de meciuri.</p>"}
+function place(a,stake){
+ if(!a||a.some(p=>new Date(p.time)<=Date.now()))return $("msg").textContent="Generează din nou biletul.";
+ save([{id:"t"+Date.now(),date:$("day").value,stake,odds:+total(a).toFixed(2),est:prob(a),status:"pending",profit:0,legs:a.map(p=>({...p}))},...logs()]);$("msg").textContent="Salvat în Istoric."}
+$("build").onclick=build;$("place").onclick=()=>place(ticket,+$("stake").value);
+$("day").onchange=$("sport").onchange=()=>{ticket=null;$("ticket").innerHTML="";render()};
+
+$("load").onclick=async()=>{
+ $("msg").textContent="Se încarcă...";const keys=$("sport").value?[$("sport").value]:Object.keys(L),errs=[];
+ const res=await Promise.all(keys.map(k=>api(`sport=${k}&regions=eu&markets=h2h`).then(r=>r.map(m=>({...m,sport:k}))).catch(e=>(errs.push(L[k]+": "+e.message),[]))));
+ matches=res.flat();ticket=null;$("ticket").innerHTML="";
+ // ultima cotă văzută înainte de start (pentru comparația din istoric)
+ const now=matches.filter(m=>new Date(m.commence_time)>Date.now()).flatMap(picks),a=logs();
+ for(const t of a)for(const l of t.legs){const p=now.find(p=>p.id===l.id&&p.name===l.name);if(p)l.last=p.odds}
+ save(a);render();$("msg").textContent=`${matches.length} meciuri încărcate, ${new Set(dayPicks().map(p=>p.id)).size} disponibile în ziua aleasă. ${errs.join("; ")}`};
+
+function settle(t){const s=t.legs.map(l=>l.status);
+ if(t.k){if(s.includes("pending")){t.status="pending";t.profit=0}else{t.profit=+(pay(t.legs,t.k,+t.stake,l=>l.status==="win")-t.stake).toFixed(2);t.status=t.profit>0?"win":"loss"}return}t.status=s.includes("loss")?"loss":s.every(x=>x==="win")?"win":"pending";t.profit=t.status==="loss"?-t.stake:t.status==="win"?+(t.stake*(t.odds-1)).toFixed(2):0}
+function mark(i,j,s){const a=logs();a[i].legs[j].status=s;settle(a[i]);save(a)}
+function del(i){if(!confirm("Ștergi biletul?"))return;const a=logs();a.splice(i,1);save(a)}
+$("auto").onclick=async()=>{
+ const a=logs(),sports=[...new Set(a.flatMap(t=>t.legs).filter(l=>l.status==="pending"&&l.sport).map(l=>l.sport))];let n=0;
+ try{for(const k of sports){const sc=await api(`sport=${k}&endpoint=scores&daysFrom=3`);
+  for(const t of a){for(const l of t.legs){const m=sc.find(m=>m.id===l.id);if(l.status!=="pending"||!m?.completed||!m.scores)continue;
+    const g=team=>+m.scores.find(s=>s.name===team)?.score,h=g(m.home_team),w=g(m.away_team);if(isNaN(h)||isNaN(w))continue;
+    l.status=(h>w?m.home_team:w>h?m.away_team:"Draw")===l.name?"win":"loss";n++}settle(t)}}
+  save(a);$("jmsg").textContent=n+" selecții completate."}catch(e){$("jmsg").textContent="Eroare scoruri: "+e.message}};
+
+function history_(){
+ const a=logs(),done=a.filter(t=>t.status!=="pending"),profit=done.reduce((s,t)=>s+t.profit,0),staked=done.reduce((s,t)=>s+ +t.stake,0);
+ $("pnl").textContent=`P&L ${profit.toFixed(2)}`;
+ const est=done.filter(t=>t.est),legs=a.flatMap(t=>t.legs),by={},seen=new Set();
+ for(const l of legs){const k=l.id+l.name;if(l.status==="pending"||!l.league||seen.has(k))continue;seen.add(k);const x=by[l.league]??={n:0,r:0};x.n++;x.r+=l.status==="win"?l.odds-1:-1}
+ const c=legs.filter(l=>l.last);
+ $("stats").innerHTML=`<b>Statistici</b><div class="row">Bilete încheiate: ${done.length} • ROI ${staked?pct(profit/staked):"—"}</div>
+ <div class="row">Câștigate: ${est.length?pct(est.filter(t=>t.status==="win").length/est.length)+" real / "+pct(est.reduce((s,t)=>s+t.est,0)/est.length)+" estimat":"—"}</div>
+ <div class="row">Cota ta față de ultima văzută: ${c.length?pct(c.reduce((s,l)=>s+l.odds/l.last-1,0)/c.length):"—"}</div>
+ ${Object.entries(by).map(([k,x])=>`<div class="row">${esc(k)}: ${x.n} selecții, ROI ${pct(x.r/x.n)}</div>`).join("")}`;
+ $("cards").innerHTML=a.map((t,i)=>`<div class="card"><b class="${t.status==="win"?"ok":t.status==="loss"?"bad":""}">${{win:"CÂȘTIGAT",loss:"PIERDUT"}[t.status]||"În așteptare"}</b> <small>${esc(t.date)} • ${+t.stake} lei ${t.k?`schemă ${t.k} din ${t.legs.length}`:"@"+(+t.odds).toFixed(2)}</small>
+ ${(t.legs||[]).map((l,j)=>`<div class="row">${esc(l.match)}: ${esc(l.pick)} @${(+l.odds).toFixed(2)} <b>${{win:"✅",loss:"❌"}[l.status]||"⏳"}</b><div class="btns"><button onclick="mark(${i},${j},'win')">W</button><button onclick="mark(${i},${j},'loss')">L</button><button onclick="mark(${i},${j},'pending')">—</button></div></div>`).join("")}<button onclick="del(${i})">Șterge bilet</button></div>`).join("")}
+
+const old=localStorage.getItem("betcalc_rtdb_url")||"";$("db").value=old.includes("bugetulmeu")?"":old;
+const url=()=>{const b=$("db").value.trim().replace(/\/+$/,"");if(!b||b.includes("bugetulmeu")){$("jmsg").textContent="Pune URL-ul unei baze separate.";return}localStorage.setItem("betcalc_rtdb_url",b);return b+"/betcalc/journal_v2.json"};
+$("push").onclick=async()=>{const u=url();if(!u)return;const r=await fetch(u,{method:"PUT",body:JSON.stringify(logs())});$("jmsg").textContent=r.ok?"Sincronizat.":"Eroare "+r.status};
+$("pull").onclick=async()=>{const u=url();if(!u)return;const r=await fetch(u),d=await r.json();if(r.ok&&d){save(Object.values(d));$("jmsg").textContent="Încărcat."}else $("jmsg").textContent="Nimic de încărcat."};
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav button,section").forEach(e=>e.classList.remove("on"));b.classList.add("on");$(b.dataset.t).classList.add("on")});
+history_();render();
+</script></body></html>
